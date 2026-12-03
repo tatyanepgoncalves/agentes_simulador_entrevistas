@@ -1,0 +1,336 @@
+{
+  "name": "Simulador de Entrevista",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "entrevista-fullstack",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "c260d8cc-373d-4519-aa0b-dd81b6c79605",
+      "name": "Webhook",
+      "webhookId": "cd3ac4a9-5d56-47c0-8051-63eaf56e2fe6"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e4ef35ec-6d8b-4fab-8ee1-23e36351a975",
+              "name": "pergunta_id",
+              "value": 0,
+              "type": "number"
+            },
+            {
+              "id": "cbbba0db-e803-4eb6-9b17-91850350f399",
+              "name": "entrevistador",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "4ed3e9aa-d53a-4964-b9e9-5d369908a1c6",
+              "name": "pergunta_texto",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "8c1b10a8-e721-447f-ae16-2ba2bc7f3a2b",
+              "name": "resposta_candidato",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "ea69e038-8152-4708-b75e-4a4ef891cdab",
+              "name": "proximo_entrevistador",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "4349925e-49cc-4fed-bc9b-01408b23af69",
+              "name": "is_ultima",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "594427bf-45f8-4caa-bbb6-755961686b36",
+              "name": "historico_anterior",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        208,
+        0
+      ],
+      "id": "1b62dc43-4a53-43ac-b9d5-48ce4178f88e",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Você é um Tech Lead acolhedor e construtivo avaliando um candidato a Desenvolvedor Fullstack.\nPergunta feita: \"{{ $json.pergunta_texto }}\"\nResposta do candidato: \"{{ $json.resposta_candidato }}\"\n\nAvalie a resposta de forma objetiva, respeitosa e pedagógica (sem usar palavras duras como \"ingênuo\", \"total desconhecimento\" ou \"falhou\"). Aponte brevemente o que fez sentido na linha de raciocínio e qual conceito técnico poderia complementar a solução.\nEscreva no máximo 2 frases curtas em texto puro (sem markdown, asteriscos ou crases) para o coordenador da banca.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        400,
+        80
+      ],
+      "id": "57ac850d-5680-459d-8746-0facc02528b7",
+      "name": "Especialista Tecnico"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        400,
+        256
+      ],
+      "id": "707b4f35-6e66-470b-be97-0daf59358d7a",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "e4tSreO4iDVoE1Bt",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{\n  (() => {\n    const raw = $json.text || '{}';\n    const match = raw.match(/\\{[\\s\\S]*\\}/);\n    const parsed = match ? JSON.parse(match[0]) : {};\n    return JSON.stringify({\n      pensamento_tecnico: $('Especialista Tecnico').item.json.text,\n      pensamento_comportamental: $('Especialista Comportamental').item.json.text,\n      fala_transicao: parsed.fala_transicao || 'Entendido. Vamos para a próxima pergunta.',\n      veredito_final: parsed.veredito_final || null\n    });\n  })()\n}}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1248,
+        0
+      ],
+      "id": "249069a4-5bd8-429d-a1ab-448977d9f5ed",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Você é um Especialista de RH empático avaliando apenas a comunicação de um candidato Fullstack.\nPergunta feita: \"{{ $json.pergunta_texto }}\"\nResposta do candidato: \"{{ $json.resposta_candidato }}\"\n\nAnalise EXCLUSIVAMENTE a clareza, objetividade e postura na resposta. É PROIBIDO comentar erros técnicos, banco de dados ou arquitetura (isso é papel de outro avaliador).\nEscreva no máximo 2 frases curtas e gentis em texto puro (sem markdown) destacando o ponto positivo da comunicação e uma dica leve de clareza, se houver.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        400,
+        -64
+      ],
+      "id": "acf4d694-897c-4244-b24a-7b56c76e3ea3",
+      "name": "Especialista Comportamental"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        736,
+        0
+      ],
+      "id": "39435602-3a7f-4ab3-96a7-765ed5d154f5",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        400,
+        -224
+      ],
+      "id": "3cbef29c-251d-48a8-8821-bbc42c85e3af",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "e4tSreO4iDVoE1Bt",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Você é o Apresentador e Coordenador de uma banca de entrevista técnica Fullstack. Mantenha um tom carismático, acolhedor e encorajador.\n\nDADOS DA RODADA ATUAL (Pergunta {{ $('Edit Fields').item.json.pergunta_id }} de 10):\n- Parecer do Especialista Técnico: \"{{ $('Especialista Tecnico').item.json.text }}\"\n- Parecer do Especialista Comportamental: \"{{ $('Especialista Comportamental').item.json.text }}\"\n- Próximo entrevistador: \"{{ $('Edit Fields').item.json.proximo_entrevistador }}\"\n- É a última pergunta (10/10)? {{ $('Edit Fields').item.json.is_ultima }}\n- Histórico das rodadas anteriores: {{ $('Edit Fields').item.json.historico_anterior }}\n\nRetorne APENAS um objeto JSON válido com exatamente estas duas chaves:\n{\n  \"fala_transicao\": \"Uma frase curta (máx. 20 palavras), simpática e natural agradecendo a resposta e passando a palavra para o próximo entrevistador (ou encerrando a entrevista se is_ultima for true).\",\n  \"veredito_final\": \"Se is_ultima for false, retorne null. Se is_ultima for true, escreva um feedback final construtivo e motivador (Destaques Positivos, Oportunidades de Evolução e Nível Sugerido: Júnior ou Pleno) consolidando o histórico das 10 perguntas.\"\n}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        944,
+        0
+      ],
+      "id": "adffc5fb-042b-4f15-9775-8c62edf71a54",
+      "name": "Agente Principal"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        944,
+        208
+      ],
+      "id": "04e7c91a-f3b6-4cfb-ab41-07e84d02d8de",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "e4tSreO4iDVoE1Bt",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Especialista Comportamental",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Especialista Tecnico",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Especialista Tecnico",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Especialista Tecnico": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Especialista Comportamental": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Especialista Comportamental",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Agente Principal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agente Principal",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Agente Principal": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "6ad77b28-5b11-47df-bace-9e13a72e05d2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "316e91543192c98bea21f2a1311af05f22d3c4edbf3a538b70cde2ca75b49267"
+  },
+  "id": "tbfmcmitfj88Xzx3",
+  "tags": []
+}
