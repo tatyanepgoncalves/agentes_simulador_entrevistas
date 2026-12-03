@@ -17,64 +17,163 @@
       --azul: #2b4c7e;
       --prof-a: #0e7c7b;
       --prof-b: #9c3d62;
+      --silvio: #7c3aed;
       --erro: #b3261e;
       --ok: #2e7d4f;
-      --raio: 6px;
+      --raio: 8px;
     }
     * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100vh;
+      overflow: hidden;
+      font-family: 'IBM Plex Sans', system-ui, sans-serif;
+      color: var(--tinta);
+      background: var(--fundo);
+    }
     body {
-      margin: 0; min-height: 100vh; display: flex; justify-content: flex-start;
-      font-family: 'IBM Plex Sans', system-ui, sans-serif; color: var(--tinta); background: var(--fundo);
+      display: flex;
+      justify-content: center;
     }
     h1, h2, h3 { font-family: 'Bricolage Grotesque', system-ui, sans-serif; margin: 0; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-    .sala { width: 100%; max-width: 760px; margin: 0 auto; padding: 24px 20px 28px; display: flex; flex-direction: column; gap: 14px; }
-    body.com-bastidores .sala { margin: 0; max-width: 700px; }
+    .sala {
+      width: 100%;
+      max-width: 780px;
+      height: 100vh;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+      overflow: hidden;
+    }
+    body.com-bastidores .sala {
+      max-width: 720px;
+    }
 
-    .topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
-    .topo h1 { font-size: 1.5rem; font-weight: 700; }
-    .sub { margin: 4px 0 0; color: var(--tinta-suave); font-size: 0.9rem; }
+    .topo { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-shrink: 0; }
+    .topo h1 { font-size: 1.35rem; font-weight: 700; }
+    .sub { margin: 2px 0 0; color: var(--tinta-suave); font-size: 0.85rem; }
 
     button { font: inherit; cursor: pointer; border-radius: var(--raio); }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
     :focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
     .btn-principal { background: var(--azul); color: #fff; border: 0; padding: 10px 18px; font-weight: 600; }
     .btn-principal:hover:not(:disabled) { background: #223d66; }
-    .btn-secundario { background: transparent; color: var(--azul); border: 1px solid var(--azul); padding: 8px 12px; font-size: 0.85rem; font-weight: 500; white-space: nowrap; }
+    .btn-secundario { background: transparent; color: var(--azul); border: 1px solid var(--azul); padding: 7px 12px; font-size: 0.85rem; font-weight: 500; white-space: nowrap; }
     .btn-secundario[aria-pressed='true'] { background: var(--azul); color: #fff; }
 
-    .progresso { display: flex; align-items: center; gap: 12px; font-size: 0.85rem; color: var(--tinta-suave); }
+    .progresso { display: flex; align-items: center; gap: 12px; font-size: 0.82rem; color: var(--tinta-suave); flex-shrink: 0; }
     .trilho { flex: 1; height: 6px; background: var(--linha); border-radius: 3px; overflow: hidden; }
     .barra { height: 100%; width: 0; background: var(--azul); transition: width 0.4s ease; }
 
-    .video { margin: 0; background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); overflow: hidden; }
-    .video video { display: block; width: 100%; max-height: 260px; background: #000; }
-    .video figcaption { padding: 8px 12px; font-size: 0.85rem; color: var(--tinta-suave); }
+    /* Palco central do vídeo */
+    .palco-central {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+    }
 
-    .conversa { flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 240px; padding: 4px 0; }
-    .msg { background: var(--papel); border: 1px solid var(--linha); border-left-width: 4px; border-radius: var(--raio); padding: 12px 14px; max-width: 88%; line-height: 1.5; }
+    .video {
+      margin: 0;
+      width: 100%;
+      max-width: 720px;
+      background: var(--papel);
+      border: 1px solid var(--linha);
+      border-radius: var(--raio);
+      overflow: hidden;
+      box-shadow: 0 4px 14px rgba(28, 39, 51, 0.06);
+      flex-shrink: 0;
+    }
+    .video video {
+      display: block;
+      width: 100%;
+      max-height: 500px;
+      object-fit: contain;
+      background: #0b0f14;
+    }
+    .video figcaption {
+      padding: 6px 12px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--tinta-suave);
+      text-align: center;
+      border-top: 1px solid var(--linha);
+    }
+
+    /* Tela inicial para liberar autoplay com áudio */
+    .boas-vindas {
+      background: var(--papel);
+      border: 1px solid var(--linha);
+      border-radius: var(--raio);
+      padding: 28px 24px;
+      text-align: center;
+      max-width: 480px;
+      width: 100%;
+    }
+    .boas-vindas h2 { font-size: 1.2rem; margin-bottom: 8px; }
+    .boas-vindas p { margin: 0 0 18px; color: var(--tinta-suave); font-size: 0.92rem; line-height: 1.5; }
+
+    /* Área da pergunta única atual (sem histórico acumulado na tela principal) */
+    .conversa {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 0;
+      overflow-y: auto;
+    }
+    .msg {
+      width: 100%;
+      background: var(--papel);
+      border: 1px solid var(--linha);
+      border-left-width: 4px;
+      border-radius: var(--raio);
+      padding: 12px 16px;
+      line-height: 1.45;
+      font-size: 0.95rem;
+    }
     .msg p { margin: 0; }
-    .msg .autor { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; }
+    .msg .autor { display: block; font-size: 0.78rem; font-weight: 600; margin-bottom: 4px; }
     .msg.prof-a { border-left-color: var(--prof-a); }
     .msg.prof-a .autor { color: var(--prof-a); }
     .msg.prof-b { border-left-color: var(--prof-b); }
     .msg.prof-b .autor { color: var(--prof-b); }
-    .msg.candidato { align-self: flex-end; background: var(--azul); color: #fff; border-color: var(--azul); white-space: pre-wrap; }
-    .msg.candidato .autor { color: #c9d6ea; }
-    .msg .pergunta { margin-top: 10px; font-weight: 500; }
-    .msg .contagem { display: block; font-size: 0.78rem; font-weight: 400; color: var(--tinta-suave); margin-bottom: 2px; }
-    .parecer { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--linha); white-space: pre-wrap; }
+    .msg.silvio { border-left-color: var(--silvio); }
+    .msg.silvio .autor { color: var(--silvio); }
+    .msg .transicao { color: var(--tinta-suave); font-size: 0.88rem; margin-bottom: 6px; font-style: italic; }
+    .msg .pergunta { font-weight: 500; }
+    .msg .contagem { display: block; font-size: 0.75rem; font-weight: 600; color: var(--tinta-suave); margin-bottom: 2px; text-transform: uppercase; letter-spacing: 0.03em; }
+    .parecer { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--linha); white-space: pre-wrap; max-height: 160px; overflow-y: auto; font-size: 0.88rem; }
 
-    .digitando { color: var(--tinta-suave); font-size: 0.9rem; font-style: italic; }
-    .erro { background: #fdecea; color: var(--erro); border: 1px solid #f2b8b5; border-radius: var(--raio); padding: 10px 12px; font-size: 0.9rem; }
+    .digitando { color: var(--tinta-suave); font-size: 0.9rem; font-style: italic; text-align: center; padding: 8px; }
+    .erro { background: #fdecea; color: var(--erro); border: 1px solid #f2b8b5; border-radius: var(--raio); padding: 8px 12px; font-size: 0.85rem; flex-shrink: 0; }
 
-    .resposta { display: flex; flex-direction: column; gap: 10px; }
-    .resposta textarea { width: 100%; resize: vertical; min-height: 84px; padding: 10px 12px; font: inherit; line-height: 1.5; color: var(--tinta); background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); }
-    .resposta .btn-principal { align-self: flex-end; }
-    .fim { display: flex; justify-content: center; }
+    .resposta { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+    .resposta textarea {
+      width: 100%;
+      resize: none;
+      height: 76px;
+      padding: 10px 12px;
+      font: inherit;
+      font-size: 0.92rem;
+      line-height: 1.4;
+      color: var(--tinta);
+      background: var(--papel);
+      border: 1px solid var(--linha);
+      border-radius: var(--raio);
+    }
+    .resposta .btn-principal { align-self: flex-end; padding: 8px 16px; }
+    .fim { display: flex; justify-content: center; flex-shrink: 0; }
 
-    .bastidores { width: 400px; flex-shrink: 0; background: var(--papel); border-left: 1px solid var(--linha); padding: 20px; overflow-y: auto; height: 100vh; position: sticky; top: 0; }
+    .bastidores { width: 400px; flex-shrink: 0; background: var(--papel); border-left: 1px solid var(--linha); padding: 20px; overflow-y: auto; height: 100vh; }
     .bastidores h2 { font-size: 1.15rem; margin-bottom: 14px; }
     .vazio { color: var(--tinta-suave); font-size: 0.9rem; }
     .registro { padding: 12px 0; border-top: 1px solid var(--linha); }
@@ -87,10 +186,11 @@
     [hidden] { display: none !important; }
 
     @media (max-width: 900px) {
+      html, body { height: auto; overflow: auto; }
       body { flex-direction: column; }
-      .bastidores { width: 100%; height: auto; position: static; border-left: 0; border-top: 1px solid var(--linha); }
-      .topo { flex-direction: column; }
-      .msg { max-width: 100%; }
+      .sala { height: auto; min-height: 100vh; }
+      .bastidores { width: 100%; height: auto; border-left: 0; border-top: 1px solid var(--linha); }
+      .topo { flex-direction: column; align-items: stretch; }
     }
     @media (prefers-reduced-motion: reduce) { .barra { transition: none; } }
   </style>
@@ -112,16 +212,24 @@
       <span id="textoProgresso">0 de 10 respondidas</span>
     </div>
 
-    <figure class="video" id="videoBox" hidden>
-      <video id="video" controls playsinline preload="metadata"></video>
-      <figcaption id="videoLegenda"></figcaption>
-    </figure>
+    <div class="palco-central">
+      <div class="boas-vindas" id="telaInicio">
+        <h2>Pronto para a entrevista?</h2>
+        <p>O apresentador fará a abertura e passará a palavra aos entrevistadores técnicos ao longo de 10 perguntas.</p>
+        <button type="button" id="btnComecar" class="btn-principal">Começar entrevista</button>
+      </div>
 
-    <section class="conversa" id="conversa" aria-live="polite"></section>
+      <figure class="video" id="videoBox" hidden>
+        <video id="video" controls playsinline preload="auto"></video>
+        <figcaption id="videoLegenda"></figcaption>
+      </figure>
+
+      <section class="conversa" id="conversa" aria-live="polite"></section>
+    </div>
 
     <div class="erro" id="erro" role="alert" hidden></div>
 
-    <form class="resposta" id="formResposta">
+    <form class="resposta" id="formResposta" hidden>
       <label for="resposta" class="sr-only">Sua resposta</label>
       <textarea id="resposta" rows="3" placeholder="Escreva sua resposta técnica. Ctrl+Enter envia." disabled></textarea>
       <button type="submit" id="btnEnviar" class="btn-principal" disabled>Enviar resposta</button>
@@ -140,31 +248,35 @@
   </aside>
 
   <script>
-    // ================= CONFIGURAÇÃO (ajuste aqui) =================
-    // Endereço do back-end Fastify (confira a porta no src/config/env.ts ou no .env)
+    // ================= CONFIGURAÇÃO =================
     const API_URL = 'http://localhost:3333';
-    // Webhook do n8n (Production URL do nó Webhook). Precisa permitir CORS no nó.
     const N8N_WEBHOOK_URL = 'http://localhost:5678/webhook/entrevista-fullstack';
     const CARGO = 'Desenvolvedor(a) Full-Stack';
 
+    const VIDEOS_SILVIO = {
+      abertura: 'videos/Silvio Fala 1 - Abertura.mp4',
+      troca: 'videos/Silvio Fala 2 - Troca de Agente.mp4',
+      encerramento: 'videos/Silvio Fala 3 - Encerramento.mp4',
+    };
+
     const PERGUNTAS = [
-      { id: 1, entrevistador: 'Professor A (Tech Lead)', video: '/videos/pergunta_1.mp4', texto: 'Qual a diferença prática entre gerenciar estado global no cliente (ex.: Zustand/Redux) e gerenciar cache de servidor (ex.: React Query)?' },
-      { id: 2, entrevistador: 'Professor B (Arquitetura & RH)', video: '/videos/pergunta_2.mp4', texto: 'Conte sobre um bug difícil que você enfrentou em produção ou projeto. Como você isolou a causa raiz?' },
-      { id: 3, entrevistador: 'Professor A (Tech Lead)', video: '/videos/pergunta_3.mp4', texto: 'Quando você escolheria um banco relacional (PostgreSQL) em vez de um NoSQL (MongoDB/Firebase) para uma nova aplicação?' },
-      { id: 4, entrevistador: 'Professor B (Arquitetura & RH)', video: '/videos/pergunta_4.mp4', texto: 'Se uma API REST começar a ficar lenta sob alto volume de requisições, quais são os três primeiros gargalos que você investiga?' },
-      { id: 5, entrevistador: 'Professor A (Tech Lead)', video: '/videos/pergunta_5.mp4', texto: 'Explique como funciona a autenticação com JWT e onde você armazenaria o token no front-end para evitar ataques XSS e CSRF.' },
-      { id: 6, entrevistador: 'Professor B (Arquitetura & RH)', video: '/videos/pergunta_6.mp4', texto: 'Como você lida quando recebe um prazo curto para entregar uma feature cujo requisito ainda não está totalmente claro?' },
-      { id: 7, entrevistador: 'Professor A (Tech Lead)', video: '/videos/pergunta_7.mp4', texto: 'O que é o problema de consultas N+1 em ORMs e como você resolve isso na prática?' },
-      { id: 8, entrevistador: 'Professor B (Arquitetura & RH)', video: '/videos/pergunta_8.mp4', texto: 'Qual critério você usa para decidir se vale a pena criar uma abstração ou manter o código duplicado por mais tempo?' },
-      { id: 9, entrevistador: 'Professor A (Tech Lead)', video: '/videos/pergunta_9.mp4', texto: 'Como o CORS funciona no navegador e por que ele não bloqueia requisições feitas via Postman ou cURL?' },
-      { id: 10, entrevistador: 'Professor B (Arquitetura & RH)', video: '/videos/pergunta_10.mp4', texto: 'Se você pudesse refatorar uma decisão técnica do seu último projeto sabendo o que sabe hoje, o que mudaria?' },
+      { id: 1, entrevistador: 'Professor A (Tech Lead)', video: 'videos/pergunta_1.mp4', texto: 'Qual a diferença prática entre gerenciar estado global no cliente (ex.: Zustand/Redux) e gerenciar cache de servidor (ex.: React Query)?' },
+      { id: 2, entrevistador: 'Professor B (Arquitetura & RH)', video: 'videos/pergunta_2.mp4', texto: 'Conte sobre um bug difícil que você enfrentou em produção ou projeto. Como você isolou a causa raiz?' },
+      { id: 3, entrevistador: 'Professor A (Tech Lead)', video: 'videos/pergunta_3.mp4', texto: 'Quando você escolheria um banco relacional (PostgreSQL) em vez de um NoSQL (MongoDB/Firebase) para uma nova aplicação?' },
+      { id: 4, entrevistador: 'Professor B (Arquitetura & RH)', video: 'videos/pergunta_4.mp4', texto: 'Se uma API REST começar a ficar lenta sob alto volume de requisições, quais são os três primeiros gargalos que você investiga?' },
+      { id: 5, entrevistador: 'Professor A (Tech Lead)', video: 'videos/pergunta_5.mp4', texto: 'Explique como funciona a autenticação com JWT e onde você armazenaria o token no front-end para evitar ataques XSS e CSRF.' },
+      { id: 6, entrevistador: 'Professor B (Arquitetura & RH)', video: 'videos/pergunta_6.mp4', texto: 'Como você lida quando recebe um prazo curto para entregar uma feature cujo requisito ainda não está totalmente claro?' },
+      { id: 7, entrevistador: 'Professor A (Tech Lead)', video: 'videos/pergunta_7.mp4', texto: 'O que é o problema de consultas N+1 em ORMs e como você resolve isso na prática?' },
+      { id: 8, entrevistador: 'Professor B (Arquitetura & RH)', video: 'videos/pergunta_8.mp4', texto: 'Qual critério você usa para decidir se vale a pena criar uma abstração ou manter o código duplicado por mais tempo?' },
+      { id: 9, entrevistador: 'Professor A (Tech Lead)', video: 'videos/pergunta_9.mp4', texto: 'Como o CORS funciona no navegador e por que ele não bloqueia requisições feitas via Postman ou cURL?' },
+      { id: 10, entrevistador: 'Professor B (Arquitetura & RH)', video: 'videos/pergunta_10.mp4', texto: 'Se você pudesse refatorar uma decisão técnica do seu último projeto sabendo o que sabe hoje, o que mudaria?' },
     ];
 
     // ================= Estado =================
     let sessionId = null;
     let total = PERGUNTAS.length;
-    let indice = 0;          // posição da pergunta atual em PERGUNTAS
-    let historico = [];      // rodadas já concluídas (enviado ao n8n para o veredito)
+    let indice = 0;
+    let historico = [];
     let enviando = false;
     let finalizada = false;
 
@@ -173,7 +285,7 @@
     const input = $('resposta');
     const btnEnviar = $('btnEnviar');
 
-    // ================= Interface (sempre textContent, nunca innerHTML) =================
+    // ================= Interface =================
     function el(tag, classe, texto) {
       const e = document.createElement(tag);
       if (classe) e.className = classe;
@@ -181,28 +293,35 @@
       return e;
     }
 
-    function adicionarMensagem({ autor, candidato = false, texto, pergunta, parecer }) {
-      const classe = candidato
-        ? 'msg candidato'
-        : `msg banca ${autor.includes('Professor A') ? 'prof-a' : 'prof-b'}`;
-      const art = el('article', classe);
+    // Substitui o conteúdo da conversa (remove a pergunta anterior e exibe apenas a atual)
+    function exibirCardAtual({ autor, transicao, pergunta, parecer }) {
+      conversa.textContent = '';
+      let tipoClasse = 'silvio';
+      if (autor.includes('Professor A')) tipoClasse = 'prof-a';
+      else if (autor.includes('Professor B')) tipoClasse = 'prof-b';
+
+      const art = el('article', `msg banca ${tipoClasse}`);
       art.appendChild(el('span', 'autor', autor));
-      if (texto) art.appendChild(el('p', '', texto));
+
+      if (transicao) {
+        art.appendChild(el('p', 'transicao', transicao));
+      }
+
       if (pergunta) {
         const p = el('p', 'pergunta');
         p.appendChild(el('span', 'contagem', `Pergunta ${pergunta.id} de ${total}`));
         p.appendChild(document.createTextNode(pergunta.texto));
         art.appendChild(p);
       }
+
       if (parecer) {
         const d = el('div', 'parecer');
         d.appendChild(el('strong', '', 'Parecer final'));
         d.appendChild(el('p', '', parecer));
         art.appendChild(d);
       }
+
       conversa.appendChild(art);
-      art.scrollIntoView({ behavior: 'smooth', block: 'end' });
-      return art;
     }
 
     function mostrarErro(msg) {
@@ -221,27 +340,54 @@
         : `${respondidas} de ${total} respondidas`;
     }
 
-    function mostrarVideo(pergunta) {
-      const box = $('videoBox');
-      const video = $('video');
-      if (!pergunta || !pergunta.video || finalizada) {
-        box.hidden = true;
-        video.removeAttribute('src');
-        return;
-      }
-      box.hidden = false;
-      $('videoLegenda').textContent = pergunta.entrevistador;
-      video.onerror = () => { box.hidden = true; }; // sem arquivo: segue só com texto
-      video.src = pergunta.video;
-    }
-
     function definirCampos(ativo) {
       input.disabled = !ativo;
       btnEnviar.disabled = !ativo;
     }
 
-    // Bastidores vêm do histórico guardado pelo back-end (session.turns).
-    // O campo "thought" pode ser texto ou lista de { agent, comment }.
+    // Reproduz um vídeo automaticamente e executa callback ao terminar (ou se falhar)
+    function reproduzirVideo(caminho, legenda, aoTerminar) {
+      const box = $('videoBox');
+      const video = $('video');
+
+      if (!caminho) {
+        box.hidden = true;
+        if (aoTerminar) aoTerminar();
+        return;
+      }
+
+      box.hidden = false;
+      $('videoLegenda').textContent = legenda;
+
+      let concluiu = false;
+      const finalizar = () => {
+        if (concluiu) return;
+        concluiu = true;
+        video.onended = null;
+        video.onerror = null;
+        if (aoTerminar) aoTerminar();
+      };
+
+      video.onended = finalizar;
+      video.onerror = () => {
+        // Se algum vídeo da lista ainda não foi gravado, segue o fluxo sem travar
+        if (!aoTerminar) box.hidden = true;
+        finalizar();
+      };
+
+      video.src = encodeURI(caminho);
+      video.load();
+      const promessaPlay = video.play();
+      if (promessaPlay !== undefined) {
+        promessaPlay.catch(() => {
+          // Caso o navegador bloqueie autoplay por algum motivo, deixa o usuário dar play manual ou libera o campo
+          if (!aoTerminar) {
+            definirCampos(true);
+          }
+        });
+      }
+    }
+
     function atualizarBastidores(turns, veredito) {
       const lista = $('listaBastidores');
       lista.textContent = '';
@@ -286,7 +432,6 @@
     }
 
     // ================= Comunicação =================
-    // Back-end Fastify: POST /sessions e POST /sessions/:id/turns
     async function postApi(caminho, corpo) {
       const res = await fetch(API_URL + caminho, {
         method: 'POST',
@@ -298,7 +443,6 @@
       return data;
     }
 
-    // n8n: especialistas + agente principal
     async function consultarAgentes(payload) {
       const res = await fetch(N8N_WEBHOOK_URL, {
         method: 'POST',
@@ -323,31 +467,65 @@
       return e.message;
     }
 
-    // ================= Fluxo =================
+// ================= Fluxo =================
+    const aguardar = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
     async function iniciar() {
       mostrarErro('');
       conversa.textContent = '';
       finalizada = false;
       indice = 0;
       historico = [];
+      $('telaInicio').hidden = true;
       $('fim').hidden = true;
       $('formResposta').hidden = false;
       alternarBastidores(false);
       atualizarBastidores([], null);
       definirCampos(false);
+
       try {
-        // sempre com body JSON (Fastify rejeita Content-Type JSON com corpo vazio)
         const sessao = await postApi('/sessions', { role: CARGO, maxTurns: PERGUNTAS.length });
         sessionId = sessao.sessionId;
         total = Math.min(sessao.maxTurns, PERGUNTAS.length);
         atualizarProgresso(0);
+
+        // Pré-carrega o primeiro quadro do vídeo do Silvio e dá um respiro de 1.2s antes do som começar
+        const box = $('videoBox');
+        const video = $('video');
+        box.hidden = false;
+        $('videoLegenda').textContent = 'Apresentador — Preparando...';
+        video.src = encodeURI(VIDEOS_SILVIO.abertura);
+        video.load();
+
+        exibirCardAtual({
+          autor: 'Apresentador (Silvio)',
+          transicao: 'Preparando o estúdio... a entrevista vai começar em instantes.',
+        });
+
+        await aguardar(1200);
+
         const p = PERGUNTAS[0];
-        adicionarMensagem({ autor: p.entrevistador, texto: p.texto });
-        mostrarVideo(p);
-        definirCampos(true);
-        input.focus();
+        exibirCardAtual({
+          autor: 'Apresentador (Silvio)',
+          transicao: 'Abertura da entrevista — aguarde o início da primeira pergunta...',
+        });
+
+        // 1) Toca Silvio Fala 1 - Abertura.mp4 -> 2) Pausa 1s -> 3) Inicia Pergunta 1
+        reproduzirVideo(VIDEOS_SILVIO.abertura, 'Apresentador — Abertura', async () => {
+          $('videoLegenda').textContent = `Passando a palavra para ${p.entrevistador}...`;
+          await aguardar(1000);
+
+          exibirCardAtual({ autor: p.entrevistador, pergunta: p });
+          reproduzirVideo(p.video, p.entrevistador, () => {
+            definirCampos(true);
+            input.focus();
+          });
+          definirCampos(true);
+        });
       } catch (e) {
         mostrarErro(traduzirErro(e));
+        $('telaInicio').hidden = false;
+        $('formResposta').hidden = true;
       }
     }
 
@@ -365,14 +543,13 @@
       const proxima = PERGUNTAS[indice + 1] || null;
       const ehUltima = indice === total - 1;
 
-      const bolhaUsuario = adicionarMensagem({ autor: 'Você', candidato: true, texto: resposta });
       input.value = '';
+      conversa.textContent = '';
       const aguardando = el('div', 'digitando', 'Os agentes estão avaliando sua resposta…');
       aguardando.setAttribute('role', 'status');
       conversa.appendChild(aguardando);
 
       try {
-        // 1) agentes avaliam a resposta
         const agentes = await consultarAgentes({
           sessionId,
           pergunta_id: atual.id,
@@ -395,7 +572,6 @@
           thought.push({ agent: 'Nota da rodada', comment: String(agentes.nota_rodada) });
         }
 
-        // 2) back-end registra o turno
         const resultado = await postApi(`/sessions/${sessionId}/turns`, {
           askedBy: atual.entrevistador,
           question: atual.texto,
@@ -415,7 +591,6 @@
           },
         });
         indice += 1;
-        aguardando.remove();
 
         const transicao = texto(agentes.fala_transicao, 'Entendido. Vamos seguir.');
         const veredito = texto(agentes.veredito_final, 'Entrevista concluída.');
@@ -424,23 +599,40 @@
         if (resultado.isFinished || !proxima) {
           finalizada = true;
           atualizarProgresso(total);
-          mostrarVideo(null);
-          adicionarMensagem({ autor: 'Banca avaliadora', texto: transicao, parecer: veredito });
-          alternarBastidores(true);
           $('formResposta').hidden = true;
           $('fim').hidden = false;
+
+          exibirCardAtual({
+            autor: 'Banca avaliadora',
+            transicao,
+            parecer: veredito,
+          });
+          alternarBastidores(true);
+
+          // Encerramento: reproduz Silvio Fala 3 - Encerramento.mp4 automaticamente
+          reproduzirVideo(VIDEOS_SILVIO.encerramento, 'Apresentador — Encerramento');
         } else {
           atualizarProgresso(indice);
-          adicionarMensagem({ autor: proxima.entrevistador, texto: transicao, pergunta: proxima });
-          mostrarVideo(proxima);
-          definirCampos(true);
-          input.focus();
+          exibirCardAtual({
+            autor: 'Apresentador (Silvio)',
+            transicao,
+          });
+
+          // Troca de agente: toca Silvio Fala 2 -> depois passa para o vídeo da próxima pergunta
+          reproduzirVideo(VIDEOS_SILVIO.troca, 'Apresentador — Troca de Entrevistador', () => {
+            exibirCardAtual({
+              autor: proxima.entrevistador,
+              transicao,
+              pergunta: proxima,
+            });
+            reproduzirVideo(proxima.video, proxima.entrevistador);
+            definirCampos(true);
+            input.focus();
+          });
         }
       } catch (e) {
-        // devolve o texto para não perder o que foi escrito
-        aguardando.remove();
-        bolhaUsuario.remove();
         input.value = resposta;
+        exibirCardAtual({ autor: atual.entrevistador, pergunta: atual });
         mostrarErro(traduzirErro(e));
         definirCampos(true);
       } finally {
@@ -450,14 +642,13 @@
     }
 
     // ================= Eventos =================
+    $('btnComecar').addEventListener('click', iniciar);
     $('formResposta').addEventListener('submit', enviar);
     input.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) enviar(e);
     });
     $('btnBastidores').addEventListener('click', () => alternarBastidores());
     $('btnNova').addEventListener('click', iniciar);
-
-    iniciar();
   </script>
 </body>
 </html>
