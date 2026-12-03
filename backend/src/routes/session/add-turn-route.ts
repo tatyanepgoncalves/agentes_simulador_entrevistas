@@ -14,7 +14,7 @@ export const addTurnRoute: FastifyPluginCallbackZod = (app) => {
       schema: {
         // sessionId precisa ser um UUID válido
         params: addTurnParamsSchema,
-        // body com askedBy, question, answer e thought
+        // body com askedBy, question, answer
         body: addTurnBodySchema,
       },
     },

@@ -1,0 +1,17 @@
+services: 
+  agentes_simulador_entrevistas:
+    image: bitnami/postgresql:latest
+    container_name: agentes_simulador_entrevistas
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USERNAME}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      TZ: ${DB_TZ}
+      POSTGRES_TIMEZONE: ${DB_TIMEZONE}
+      ALLOW_EMPTY_PASSWORD: yes
+    ports:
+      - "5433:5432"
+    volumes:
+       - ./docker/setup.sql:/docker-entrypoint-initdb.d/setup.sql

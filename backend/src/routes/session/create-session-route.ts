@@ -13,14 +13,14 @@ export const createSessionRoute: FastifyPluginCallbackZod = (app) => {
         // ou não enviar nada e usar os valores padrão.
         // O Fastify valida automaticamente com o Zod e retorna 400
         // se o body for inválido (ex.: maxTurns = 50).
-        body: createSessionBodySchema.optional(),
+        body: createSessionBodySchema,
       },
     },
-    (request, reply) => {
+    async (request, reply) => {
       // Se não veio body, usa os defaults manualmente.
       // (Necessário porque, com .optional(), o Zod não aplica os
       // defaults do schema quando o body inteiro está ausente.)
-      const session = createSessionService(
+      const session = await createSessionService(
         request.body ?? { role: 'Desenvolvedor(a) Full-Stack', maxTurns: 10 }
       )
 

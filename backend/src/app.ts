@@ -7,9 +7,12 @@ import {
   validatorCompiler,
 } from 'fastify-type-provider-zod'
 import { DomainError } from './error.ts'
+import { getBulletinPdfRoute } from './routes/bulletin/get-bulletin-pdf-route.ts'
+import { getBulletinRoute } from './routes/bulletin/get-bulletin-route.ts'
 import { healthRoute } from './routes/health-route.ts'
 import { addTurnRoute } from './routes/session/add-turn-route.ts'
 import { createSessionRoute } from './routes/session/create-session-route.ts'
+import { finishSessionRoute } from './routes/session/finish-session-route.ts'
 import { getSessionRoute } from './routes/session/get-session-route.ts'
 
 export const app = fastify({
@@ -42,3 +45,6 @@ app.register(healthRoute)
 app.register(createSessionRoute)
 app.register(getSessionRoute)
 app.register(addTurnRoute)
+app.register(finishSessionRoute)
+app.register(getBulletinRoute)
+app.register(getBulletinPdfRoute)

@@ -5,8 +5,10 @@ export interface TurnRecord {
   answer: string // resposta do candidato
   askedBy: string // qual agente de IA fez a pergunta
   createdAt: string // quando o turno foi registrado
+  finalVerdict?: string | null // veredito final opcional
   question: string // pergunta feita
   thought: ThoughtPayload // raciocínio/avaliação do agente
+  transitionSpeech?: string // fala de transição opcional
   turn: number // número do turno (1, 2, 3...)
 }
 
@@ -18,7 +20,7 @@ export interface InterviewSession {
   maxTurns: number // limite de turnos
   role: string // cargo da vaga
   sessionId: string
-  status: 'active' | 'completed'
+  status: 'ACTIVE' | 'COMPLETED'
   turns: TurnRecord[] // histórico de perguntas e respostas
 }
 
