@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Simulador de Entrevista Fullstack</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --fundo: #e9edf2;
+      --papel: #ffffff;
+      --tinta: #1c2733;
+      --tinta-suave: #5a6878;
+      --linha: #cfd7e1;
+      --azul: #2b4c7e;
+      --prof-a: #0e7c7b;
+      --prof-b: #9c3d62;
+      --erro: #b3261e;
+      --ok: #2e7d4f;
+      --raio: 6px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; display: flex; justify-content: flex-start;
+      font-family: 'IBM Plex Sans', system-ui, sans-serif; color: var(--tinta); background: var(--fundo);
+    }
+    h1, h2, h3 { font-family: 'Bricolage Grotesque', system-ui, sans-serif; margin: 0; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    .sala { width: 100%; max-width: 760px; margin: 0 auto; padding: 24px 20px 28px; display: flex; flex-direction: column; gap: 14px; }
+    body.com-bastidores .sala { margin: 0; max-width: 700px; }
+
+    .topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+    .topo h1 { font-size: 1.5rem; font-weight: 700; }
+    .sub { margin: 4px 0 0; color: var(--tinta-suave); font-size: 0.9rem; }
+
+    button { font: inherit; cursor: pointer; border-radius: var(--raio); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    :focus-visible { outline: 3px solid var(--azul); outline-offset: 2px; }
+    .btn-principal { background: var(--azul); color: #fff; border: 0; padding: 10px 18px; font-weight: 600; }
+    .btn-principal:hover:not(:disabled) { background: #223d66; }
+    .btn-secundario { background: transparent; color: var(--azul); border: 1px solid var(--azul); padding: 8px 12px; font-size: 0.85rem; font-weight: 500; white-space: nowrap; }
+    .btn-secundario[aria-pressed='true'] { background: var(--azul); color: #fff; }
+
+    .progresso { display: flex; align-items: center; gap: 12px; font-size: 0.85rem; color: var(--tinta-suave); }
+    .trilho { flex: 1; height: 6px; background: var(--linha); border-radius: 3px; overflow: hidden; }
+    .barra { height: 100%; width: 0; background: var(--azul); transition: width 0.4s ease; }
+
+    .video { margin: 0; background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); overflow: hidden; }
+    .video video { display: block; width: 100%; max-height: 260px; background: #000; }
+    .video figcaption { padding: 8px 12px; font-size: 0.85rem; color: var(--tinta-suave); }
+
+    .conversa { flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 240px; padding: 4px 0; }
+    .msg { background: var(--papel); border: 1px solid var(--linha); border-left-width: 4px; border-radius: var(--raio); padding: 12px 14px; max-width: 88%; line-height: 1.5; }
+    .msg p { margin: 0; }
+    .msg .autor { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; }
+    .msg.prof-a { border-left-color: var(--prof-a); }
+    .msg.prof-a .autor { color: var(--prof-a); }
+    .msg.prof-b { border-left-color: var(--prof-b); }
+    .msg.prof-b .autor { color: var(--prof-b); }
+    .msg.candidato { align-self: flex-end; background: var(--azul); color: #fff; border-color: var(--azul); white-space: pre-wrap; }
+    .msg.candidato .autor { color: #c9d6ea; }
+    .msg .pergunta { margin-top: 10px; font-weight: 500; }
+    .msg .contagem { display: block; font-size: 0.78rem; font-weight: 400; color: var(--tinta-suave); margin-bottom: 2px; }
+    .parecer { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--linha); white-space: pre-wrap; }
+
+    .digitando { color: var(--tinta-suave); font-size: 0.9rem; font-style: italic; }
+    .erro { background: #fdecea; color: var(--erro); border: 1px solid #f2b8b5; border-radius: var(--raio); padding: 10px 12px; font-size: 0.9rem; }
+
+    .resposta { display: flex; flex-direction: column; gap: 10px; }
+    .resposta textarea { width: 100%; resize: vertical; min-height: 84px; padding: 10px 12px; font: inherit; line-height: 1.5; color: var(--tinta); background: var(--papel); border: 1px solid var(--linha); border-radius: var(--raio); }
+    .resposta .btn-principal { align-self: flex-end; }
+    .fim { display: flex; justify-content: center; }
+
+    .bastidores { width: 400px; flex-shrink: 0; background: var(--papel); border-left: 1px solid var(--linha); padding: 20px; overflow-y: auto; height: 100vh; position: sticky; top: 0; }
+    .bastidores h2 { font-size: 1.15rem; margin-bottom: 14px; }
+    .vazio { color: var(--tinta-suave); font-size: 0.9rem; }
+    .registro { padding: 12px 0; border-top: 1px solid var(--linha); }
+    .registro h3 { font-size: 0.95rem; display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+    .registro h3 span { font-family: 'IBM Plex Sans', sans-serif; font-weight: 400; font-size: 0.8rem; color: var(--tinta-suave); }
+    .registro dt { font-size: 0.8rem; font-weight: 600; color: var(--azul); margin-top: 8px; }
+    .registro dd { margin: 2px 0 0; font-size: 0.88rem; line-height: 1.45; }
+    .registro.veredito { border-top: 3px solid var(--ok); }
+    .registro.veredito p { margin: 0; font-size: 0.9rem; line-height: 1.5; white-space: pre-wrap; }
+    [hidden] { display: none !important; }
+
+    @media (max-width: 900px) {
+      body { flex-direction: column; }
+      .bastidores { width: 100%; height: auto; position: static; border-left: 0; border-top: 1px solid var(--linha); }
+      .topo { flex-direction: column; }
+      .msg { max-width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) { .barra { transition: none; } }
+  </style>
+</head>
+<body>
+  <main class="sala">
+    <header class="topo">
+      <div>
+        <h1>Simulador de entrevista Fullstack</h1>
+        <p class="sub">Banca com dois entrevistadores. 10 perguntas.</p>
+      </div>
+      <button type="button" id="btnBastidores" class="btn-secundario" aria-pressed="false">Ver bastidores dos agentes</button>
+    </header>
+
+    <div class="progresso">
+      <div class="trilho" id="trilho" role="progressbar" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0" aria-label="Progresso da entrevista">
+        <div class="barra" id="barra"></div>
+      </div>
+      <span id="textoProgresso">0 de 10 respondidas</span>
+    </div>
+
+    <figure class="video" id="videoBox" hidden>
+      <video id="video" controls playsinline preload="metadata"></video>
+      <figcaption id="videoLegenda"></figcaption>
+    </figure>
+
+    <section class="conversa" id="conversa" aria-live="polite"></section>
+
+    <div class="erro" id="erro" role="alert" hidden></div>
+
+    <form class="resposta" id="formResposta">
+      <label for="resposta" class="sr-only">Sua resposta</label>
+      <textarea id="resposta" rows="3" placeholder="Escreva sua resposta técnica. Ctrl+Enter envia." disabled></textarea>
+      <button type="submit" id="btnEnviar" class="btn-principal" disabled>Enviar resposta</button>
+    </form>
+
+    <div class="fim" id="fim" hidden>
+      <button type="button" id="btnNova" class="btn-principal">Fazer nova entrevista</button>
+    </div>
+  </main>
+
+  <aside class="bastidores" id="painelBastidores" aria-label="Bastidores dos agentes" hidden>
+    <h2>Bastidores da banca</h2>
+    <div id="listaBastidores">
+      <p class="vazio">Responda a primeira pergunta para ver o que cada agente pensou.</p>
+    </div>
+  </aside>
+
+  <script>
+    // ================= CONFIGURAÇÃO (ajuste aqui) =================
+    // Endereço do back-end Fastify (confira a porta no src/config/env.ts ou no .env)
+    const API_URL = 'http://localhost:3333';
+    // Webhook do n8n (Production URL do nó Webhook). Precisa permitir CORS no nó.
+    const N8N_WEBHOOK_URL = 'http://localhost:5678/webhook/entrevista-fullstack';
+    const CARGO = 'Desenvolvedor(a) Full-Stack';
+
+    const PERGUNTAS = [
+      { id: 1, entrevistador: 'Professor A (Tech Lead)', video: '/videos/pergunta_1.mp4', texto: 'Qual a diferença prática entre gerenciar estado global no cliente (ex.: Zustand/Redux) e gerenciar cache de servidor (ex.: React Query)?' },
+      { id: 2, entrevistador: 'Professor B (Arquitetura & RH)', video: '/videos/pergunta_2.mp4', texto: 'Conte sobre um bug difícil que você enfrentou em produção ou projeto. Como você isolou a causa raiz?' },
+      { id: 3, entrevistador: 'Professor A (Tech Lead)', video: '/videos/pergunta_3.mp4', texto: 'Quando você escolheria um banco relacional (PostgreSQL) em vez de um NoSQL (MongoDB/Firebase) para uma nova aplicação?' },
+      { id: 4, entrevistador: 'Professor B (Arquitetura & RH)', video: '/videos/pergunta_4.mp4', texto: 'Se uma API REST começar a ficar lenta sob alto volume de requisições, quais são os três primeiros gargalos que você investiga?' },
+      { id: 5, entrevistador: 'Professor A (Tech Lead)', video: '/videos/pergunta_5.mp4', texto: 'Explique como funciona a autenticação com JWT e onde você armazenaria o token no front-end para evitar ataques XSS e CSRF.' },
+      { id: 6, entrevistador: 'Professor B (Arquitetura & RH)', video: '/videos/pergunta_6.mp4', texto: 'Como você lida quando recebe um prazo curto para entregar uma feature cujo requisito ainda não está totalmente claro?' },
+      { id: 7, entrevistador: 'Professor A (Tech Lead)', video: '/videos/pergunta_7.mp4', texto: 'O que é o problema de consultas N+1 em ORMs e como você resolve isso na prática?' },
+      { id: 8, entrevistador: 'Professor B (Arquitetura & RH)', video: '/videos/pergunta_8.mp4', texto: 'Qual critério você usa para decidir se vale a pena criar uma abstração ou manter o código duplicado por mais tempo?' },
+      { id: 9, entrevistador: 'Professor A (Tech Lead)', video: '/videos/pergunta_9.mp4', texto: 'Como o CORS funciona no navegador e por que ele não bloqueia requisições feitas via Postman ou cURL?' },
+      { id: 10, entrevistador: 'Professor B (Arquitetura & RH)', video: '/videos/pergunta_10.mp4', texto: 'Se você pudesse refatorar uma decisão técnica do seu último projeto sabendo o que sabe hoje, o que mudaria?' },
+    ];
+
+    // ================= Estado =================
+    let sessionId = null;
+    let total = PERGUNTAS.length;
+    let indice = 0;          // posição da pergunta atual em PERGUNTAS
+    let historico = [];      // rodadas já concluídas (enviado ao n8n para o veredito)
+    let enviando = false;
+    let finalizada = false;
+
+    const $ = (id) => document.getElementById(id);
+    const conversa = $('conversa');
+    const input = $('resposta');
+    const btnEnviar = $('btnEnviar');
+
+    // ================= Interface (sempre textContent, nunca innerHTML) =================
+    function el(tag, classe, texto) {
+      const e = document.createElement(tag);
+      if (classe) e.className = classe;
+      if (texto !== undefined) e.textContent = texto;
+      return e;
+    }
+
+    function adicionarMensagem({ autor, candidato = false, texto, pergunta, parecer }) {
+      const classe = candidato
+        ? 'msg candidato'
+        : `msg banca ${autor.includes('Professor A') ? 'prof-a' : 'prof-b'}`;
+      const art = el('article', classe);
+      art.appendChild(el('span', 'autor', autor));
+      if (texto) art.appendChild(el('p', '', texto));
+      if (pergunta) {
+        const p = el('p', 'pergunta');
+        p.appendChild(el('span', 'contagem', `Pergunta ${pergunta.id} de ${total}`));
+        p.appendChild(document.createTextNode(pergunta.texto));
+        art.appendChild(p);
+      }
+      if (parecer) {
+        const d = el('div', 'parecer');
+        d.appendChild(el('strong', '', 'Parecer final'));
+        d.appendChild(el('p', '', parecer));
+        art.appendChild(d);
+      }
+      conversa.appendChild(art);
+      art.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      return art;
+    }
+
+    function mostrarErro(msg) {
+      const e = $('erro');
+      e.textContent = msg || '';
+      e.hidden = !msg;
+    }
+
+    function atualizarProgresso(respondidas) {
+      const pct = total ? Math.round((respondidas / total) * 100) : 0;
+      $('barra').style.width = pct + '%';
+      $('trilho').setAttribute('aria-valuemax', total);
+      $('trilho').setAttribute('aria-valuenow', respondidas);
+      $('textoProgresso').textContent = finalizada
+        ? 'Entrevista concluída'
+        : `${respondidas} de ${total} respondidas`;
+    }
+
+    function mostrarVideo(pergunta) {
+      const box = $('videoBox');
+      const video = $('video');
+      if (!pergunta || !pergunta.video || finalizada) {
+        box.hidden = true;
+        video.removeAttribute('src');
+        return;
+      }
+      box.hidden = false;
+      $('videoLegenda').textContent = pergunta.entrevistador;
+      video.onerror = () => { box.hidden = true; }; // sem arquivo: segue só com texto
+      video.src = pergunta.video;
+    }
+
+    function definirCampos(ativo) {
+      input.disabled = !ativo;
+      btnEnviar.disabled = !ativo;
+    }
+
+    // Bastidores vêm do histórico guardado pelo back-end (session.turns).
+    // O campo "thought" pode ser texto ou lista de { agent, comment }.
+    function atualizarBastidores(turns, veredito) {
+      const lista = $('listaBastidores');
+      lista.textContent = '';
+      if (!turns || turns.length === 0) {
+        lista.appendChild(el('p', 'vazio', 'Responda a primeira pergunta para ver o que cada agente pensou.'));
+        return;
+      }
+      turns.forEach((t) => {
+        const sec = el('section', 'registro');
+        const h3 = el('h3', '', `Pergunta ${t.turn}`);
+        h3.appendChild(el('span', '', t.askedBy));
+        sec.appendChild(h3);
+        const dl = el('dl');
+        if (Array.isArray(t.thought)) {
+          t.thought.forEach((item) => {
+            dl.appendChild(el('dt', '', item.agent));
+            dl.appendChild(el('dd', '', item.comment));
+          });
+        } else {
+          dl.appendChild(el('dt', '', 'Parecer dos agentes'));
+          dl.appendChild(el('dd', '', String(t.thought)));
+        }
+        sec.appendChild(dl);
+        lista.appendChild(sec);
+      });
+      if (veredito) {
+        const sec = el('section', 'registro veredito');
+        sec.appendChild(el('h3', '', 'Veredito do agente principal'));
+        sec.appendChild(el('p', '', veredito));
+        lista.appendChild(sec);
+      }
+    }
+
+    function alternarBastidores(forcar) {
+      const painel = $('painelBastidores');
+      const mostrar = typeof forcar === 'boolean' ? forcar : painel.hidden;
+      painel.hidden = !mostrar;
+      document.body.classList.toggle('com-bastidores', mostrar);
+      const btn = $('btnBastidores');
+      btn.setAttribute('aria-pressed', String(mostrar));
+      btn.textContent = mostrar ? 'Ocultar bastidores' : 'Ver bastidores dos agentes';
+    }
+
+    // ================= Comunicação =================
+    // Back-end Fastify: POST /sessions e POST /sessions/:id/turns
+    async function postApi(caminho, corpo) {
+      const res = await fetch(API_URL + caminho, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(corpo),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || 'O servidor recusou a requisição.');
+      return data;
+    }
+
+    // n8n: especialistas + agente principal
+    async function consultarAgentes(payload) {
+      const res = await fetch(N8N_WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error('Falha na comunicação com o fluxo multiagente do n8n.');
+      const data = await res.json().catch(() => null);
+      const resultado = Array.isArray(data) ? data[0] : data;
+      if (!resultado) throw new Error('O n8n respondeu em formato inesperado.');
+      return resultado;
+    }
+
+    function texto(valor, padrao) {
+      return typeof valor === 'string' && valor.trim() && valor !== 'null' ? valor : padrao;
+    }
+
+    function traduzirErro(e) {
+      if (e instanceof TypeError) {
+        return 'Não consegui conectar. Confira se o back-end e o n8n estão rodando e se o CORS do webhook do n8n está liberado.';
+      }
+      return e.message;
+    }
+
+    // ================= Fluxo =================
+    async function iniciar() {
+      mostrarErro('');
+      conversa.textContent = '';
+      finalizada = false;
+      indice = 0;
+      historico = [];
+      $('fim').hidden = true;
+      $('formResposta').hidden = false;
+      alternarBastidores(false);
+      atualizarBastidores([], null);
+      definirCampos(false);
+      try {
+        // sempre com body JSON (Fastify rejeita Content-Type JSON com corpo vazio)
+        const sessao = await postApi('/sessions', { role: CARGO, maxTurns: PERGUNTAS.length });
+        sessionId = sessao.sessionId;
+        total = Math.min(sessao.maxTurns, PERGUNTAS.length);
+        atualizarProgresso(0);
+        const p = PERGUNTAS[0];
+        adicionarMensagem({ autor: p.entrevistador, texto: p.texto });
+        mostrarVideo(p);
+        definirCampos(true);
+        input.focus();
+      } catch (e) {
+        mostrarErro(traduzirErro(e));
+      }
+    }
+
+    async function enviar(evento) {
+      if (evento) evento.preventDefault();
+      const resposta = input.value.trim();
+      if (!resposta || enviando || finalizada) return;
+
+      mostrarErro('');
+      enviando = true;
+      definirCampos(false);
+      btnEnviar.textContent = 'Enviando…';
+
+      const atual = PERGUNTAS[indice];
+      const proxima = PERGUNTAS[indice + 1] || null;
+      const ehUltima = indice === total - 1;
+
+      const bolhaUsuario = adicionarMensagem({ autor: 'Você', candidato: true, texto: resposta });
+      input.value = '';
+      const aguardando = el('div', 'digitando', 'Os agentes estão avaliando sua resposta…');
+      aguardando.setAttribute('role', 'status');
+      conversa.appendChild(aguardando);
+
+      try {
+        // 1) agentes avaliam a resposta
+        const agentes = await consultarAgentes({
+          sessionId,
+          pergunta_id: atual.id,
+          entrevistador: atual.entrevistador,
+          pergunta_texto: atual.texto,
+          resposta_candidato: resposta,
+          proxima_pergunta_texto: proxima ? proxima.texto : null,
+          proximo_entrevistador: proxima ? proxima.entrevistador : null,
+          is_ultima: ehUltima,
+          historico_anterior: historico,
+        });
+
+        const tecnico = texto(agentes.pensamento_tecnico, 'Sem observações técnicas.');
+        const comportamental = texto(agentes.pensamento_comportamental, 'Sem observações comportamentais.');
+        const thought = [
+          { agent: 'Especialista técnico', comment: tecnico },
+          { agent: 'Especialista comportamental', comment: comportamental },
+        ];
+        if (agentes.nota_rodada !== undefined && agentes.nota_rodada !== null) {
+          thought.push({ agent: 'Nota da rodada', comment: String(agentes.nota_rodada) });
+        }
+
+        // 2) back-end registra o turno
+        const resultado = await postApi(`/sessions/${sessionId}/turns`, {
+          askedBy: atual.entrevistador,
+          question: atual.texto,
+          answer: resposta,
+          thought,
+        });
+
+        historico.push({
+          pergunta_id: atual.id,
+          entrevistador: atual.entrevistador,
+          pergunta_texto: atual.texto,
+          resposta_candidato: resposta,
+          pensamento_agentes: {
+            especialista_tecnico: tecnico,
+            especialista_comportamental: comportamental,
+            nota_rodada: agentes.nota_rodada ?? null,
+          },
+        });
+        indice += 1;
+        aguardando.remove();
+
+        const transicao = texto(agentes.fala_transicao, 'Entendido. Vamos seguir.');
+        const veredito = texto(agentes.veredito_final, 'Entrevista concluída.');
+        atualizarBastidores(resultado.session.turns, resultado.isFinished ? veredito : null);
+
+        if (resultado.isFinished || !proxima) {
+          finalizada = true;
+          atualizarProgresso(total);
+          mostrarVideo(null);
+          adicionarMensagem({ autor: 'Banca avaliadora', texto: transicao, parecer: veredito });
+          alternarBastidores(true);
+          $('formResposta').hidden = true;
+          $('fim').hidden = false;
+        } else {
+          atualizarProgresso(indice);
+          adicionarMensagem({ autor: proxima.entrevistador, texto: transicao, pergunta: proxima });
+          mostrarVideo(proxima);
+          definirCampos(true);
+          input.focus();
+        }
+      } catch (e) {
+        // devolve o texto para não perder o que foi escrito
+        aguardando.remove();
+        bolhaUsuario.remove();
+        input.value = resposta;
+        mostrarErro(traduzirErro(e));
+        definirCampos(true);
+      } finally {
+        enviando = false;
+        btnEnviar.textContent = 'Enviar resposta';
+      }
+    }
+
+    // ================= Eventos =================
+    $('formResposta').addEventListener('submit', enviar);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) enviar(e);
+    });
+    $('btnBastidores').addEventListener('click', () => alternarBastidores());
+    $('btnNova').addEventListener('click', iniciar);
+
+    iniciar();
+  </script>
+</body>
+</html>
