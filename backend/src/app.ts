@@ -23,7 +23,8 @@ app.setSerializerCompiler(serializerCompiler)
 app.setValidatorCompiler(validatorCompiler)
 
 app.register(fastifyCors, {
-  origin: true,
+  origin: "*",
+  methods: ['GET', 'HEAD', 'POST', 'PATCH'],
 })
 
 app.setErrorHandler((error, _request, reply) => {

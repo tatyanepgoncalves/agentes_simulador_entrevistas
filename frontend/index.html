@@ -17,7 +17,9 @@
       <header class="topo">
         <div>
           <h1>Simulador de entrevista Fullstack</h1>
-          <p class="sub">Banca com dois entrevistadores. 10 perguntas.</p>
+          <p class="sub">
+            Banca com dois entrevistadores. Escolha de 1 a 10 perguntas.
+          </p>
         </div>
         <button
           type="button"
@@ -49,8 +51,21 @@
           <h2>Pronto para a entrevista?</h2>
           <p>
             O apresentador fará a abertura e passará a palavra aos
-            entrevistadores técnicos ao longo de 10 perguntas.
+            entrevistadores técnicos conforme a quantidade selecionada.
           </p>
+          <label for="quantidadePerguntas">Quantidade de perguntas</label>
+          <select id="quantidadePerguntas">
+            <option value="1">1 pergunta</option>
+            <option value="2">2 perguntas</option>
+            <option value="3">3 perguntas</option>
+            <option value="4">4 perguntas</option>
+            <option value="5">5 perguntas</option>
+            <option value="6">6 perguntas</option>
+            <option value="7">7 perguntas</option>
+            <option value="8">8 perguntas</option>
+            <option value="9">9 perguntas</option>
+            <option value="10" selected>10 perguntas</option>
+          </select>
           <button type="button" id="btnComecar" class="btn-principal">
             Começar entrevista
           </button>
@@ -74,9 +89,19 @@
           placeholder="Escreva sua resposta técnica. Ctrl+Enter envia."
           disabled
         ></textarea>
-        <button type="submit" id="btnEnviar" class="btn-principal" disabled>
-          Enviar resposta
-        </button>
+        <div class="resposta-acoes">
+          <button
+            type="button"
+            id="btnEncerrar"
+            class="btn-secundario"
+            disabled
+          >
+            Encerrar entrevista
+          </button>
+          <button type="submit" id="btnEnviar" class="btn-principal" disabled>
+            Enviar resposta
+          </button>
+        </div>
       </form>
 
       <div class="fim" id="fim" hidden>
@@ -103,8 +128,6 @@
     <script>
       // ================= CONFIGURAÇÃO =================
       const API_URL = "http://localhost:3333";
-      const N8N_WEBHOOK_URL =
-        "http://localhost:5678/webhook/entrevista-fullstack";
       const CARGO = "Desenvolvedor(a) Full-Stack";
 
       const VIDEOS_SILVIO = {
@@ -190,7 +213,6 @@
       let sessionId = null;
       let total = PERGUNTAS.length;
       let indice = 0;
-      let historico = [];
       let enviando = false;
       let finalizada = false;
 
@@ -198,6 +220,8 @@
       const conversa = $("conversa");
       const input = $("resposta");
       const btnEnviar = $("btnEnviar");
+      const btnEncerrar = $("btnEncerrar");
+      const quantidadePerguntas = $("quantidadePerguntas");
 
       // ================= Interface =================
       function el(tag, classe, texto) {
@@ -259,6 +283,7 @@
       function definirCampos(ativo) {
         input.disabled = !ativo;
         btnEnviar.disabled = !ativo;
+        btnEncerrar.disabled = !ativo;
       }
 
       // Reproduz um vídeo automaticamente e executa callback ao terminar (ou se falhar)
@@ -356,11 +381,15 @@
       }
 
       // ================= Comunicação =================
-      async function postApi(caminho, corpo) {
+      async function requestApi(caminho, metodo, corpo) {
         const res = await fetch(API_URL + caminho, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(corpo),
+          method: metodo,
+          ...(corpo === undefined
+            ? {}
+            : {
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(corpo),
+              }),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok)
@@ -368,22 +397,8 @@
         return data;
       }
 
-      async function consultarAgentes(payload) {
-        const res = await fetch(N8N_WEBHOOK_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        if (!res.ok)
-          throw new Error(
-            "Falha na comunicação com o fluxo multiagente do n8n.",
-          );
-        const data = await res.json().catch(() => null);
-        const resultado = Array.isArray(data) ? data[0] : data;
-        if (!resultado)
-          throw new Error("O n8n respondeu em formato inesperado.");
-        return resultado;
-      }
+      const postApi = (caminho, corpo) =>
+        requestApi(caminho, "POST", corpo);
 
       function texto(valor, padrao) {
         return typeof valor === "string" && valor.trim() && valor !== "null"
@@ -393,7 +408,9 @@
 
       function traduzirErro(e) {
         if (e instanceof TypeError) {
-          return "Não consegui conectar. Confira se o back-end e o n8n estão rodando e se o CORS do webhook do n8n está liberado.";
+          return "Não consegui conectar à API. Confira se o back-end está rodando em " +
+            API_URL +
+            " e se o CORS permite a origem desta página.";
         }
         return e.message;
       }
@@ -403,11 +420,21 @@
         new Promise((resolve) => setTimeout(resolve, ms));
 
       async function iniciar() {
+        const maxTurns = Number(quantidadePerguntas.value);
+        if (
+          !Number.isInteger(maxTurns) ||
+          maxTurns < 1 ||
+          maxTurns > PERGUNTAS.length
+        ) {
+          mostrarErro(`Escolha uma quantidade entre 1 e ${PERGUNTAS.length}.`);
+          return;
+        }
+
         mostrarErro("");
         conversa.textContent = "";
         finalizada = false;
         indice = 0;
-        historico = [];
+        total = maxTurns;
         $("telaInicio").hidden = true;
         $("fim").hidden = true;
         $("formResposta").hidden = false;
@@ -418,7 +445,7 @@
         try {
           const sessao = await postApi("/sessions", {
             role: CARGO,
-            maxTurns: PERGUNTAS.length,
+            maxTurns,
           });
           sessionId = sessao.sessionId;
           total = Math.min(sessao.maxTurns, PERGUNTAS.length);
@@ -483,7 +510,6 @@
 
         const atual = PERGUNTAS[indice];
         const proxima = PERGUNTAS[indice + 1] || null;
-        const ehUltima = indice === total - 1;
 
         input.value = "";
         conversa.textContent = "";
@@ -496,66 +522,20 @@
         conversa.appendChild(aguardando);
 
         try {
-          const agentes = await consultarAgentes({
-            sessionId,
-            pergunta_id: atual.id,
-            entrevistador: atual.entrevistador,
-            pergunta_texto: atual.texto,
-            resposta_candidato: resposta,
-            proxima_pergunta_texto: proxima ? proxima.texto : null,
-            proximo_entrevistador: proxima ? proxima.entrevistador : null,
-            is_ultima: ehUltima,
-            historico_anterior: historico,
-          });
-
-          const tecnico = texto(
-            agentes.pensamento_tecnico,
-            "Sem observações técnicas.",
-          );
-          const comportamental = texto(
-            agentes.pensamento_comportamental,
-            "Sem observações comportamentais.",
-          );
-          const thought = [
-            { agent: "Especialista técnico", comment: tecnico },
-            { agent: "Especialista comportamental", comment: comportamental },
-          ];
-          if (
-            agentes.nota_rodada !== undefined &&
-            agentes.nota_rodada !== null
-          ) {
-            thought.push({
-              agent: "Nota da rodada",
-              comment: String(agentes.nota_rodada),
-            });
-          }
-
           const resultado = await postApi(`/sessions/${sessionId}/turns`, {
             askedBy: atual.entrevistador,
             question: atual.texto,
             answer: resposta,
-            thought,
-          });
-
-          historico.push({
-            pergunta_id: atual.id,
-            entrevistador: atual.entrevistador,
-            pergunta_texto: atual.texto,
-            resposta_candidato: resposta,
-            pensamento_agentes: {
-              especialista_tecnico: tecnico,
-              especialista_comportamental: comportamental,
-              nota_rodada: agentes.nota_rodada ?? null,
-            },
+            nextInterviewer: proxima ? proxima.entrevistador : null,
           });
           indice += 1;
 
           const transicao = texto(
-            agentes.fala_transicao,
+            resultado.turn.transitionSpeech,
             "Entendido. Vamos seguir.",
           );
           const veredito = texto(
-            agentes.veredito_final,
+            resultado.turn.finalVerdict,
             "Entrevista concluída.",
           );
           atualizarBastidores(
@@ -615,14 +595,69 @@
         }
       }
 
+      async function encerrarEntrevista() {
+        if (!sessionId || finalizada || enviando) return;
+        if (!window.confirm("Deseja encerrar a entrevista agora?")) return;
+
+        mostrarErro("");
+        enviando = true;
+        definirCampos(false);
+        btnEncerrar.textContent = "Encerrando…";
+
+        try {
+          const sessao = await requestApi(
+            `/sessions/${sessionId}/finish`,
+            "PATCH",
+          );
+          finalizada = true;
+          $("formResposta").hidden = true;
+          $("fim").hidden = false;
+          atualizarProgresso(indice);
+          atualizarBastidores(sessao.turns, null);
+          exibirCardAtual({
+            autor: "Entrevista encerrada",
+            transicao: "A entrevista foi encerrada antes de responder todas as perguntas.",
+          });
+          alternarBastidores(true);
+          reproduzirVideo(
+            VIDEOS_SILVIO.encerramento,
+            "Apresentador — Encerramento",
+          );
+        } catch (e) {
+          mostrarErro(traduzirErro(e));
+          definirCampos(true);
+        } finally {
+          enviando = false;
+          btnEncerrar.textContent = "Encerrar entrevista";
+        }
+      }
+
       // ================= Eventos =================
       $("btnComecar").addEventListener("click", iniciar);
+      quantidadePerguntas.addEventListener("change", () => {
+        total = Number(quantidadePerguntas.value);
+        atualizarProgresso(0);
+      });
       $("formResposta").addEventListener("submit", enviar);
+      btnEncerrar.addEventListener("click", encerrarEntrevista);
       input.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) enviar(e);
       });
       $("btnBastidores").addEventListener("click", () => alternarBastidores());
-      $("btnNova").addEventListener("click", iniciar);
+      $("btnNova").addEventListener("click", () => {
+        sessionId = null;
+        finalizada = false;
+        indice = 0;
+        total = Number(quantidadePerguntas.value);
+        $("video").pause();
+        $("videoBox").hidden = true;
+        $("conversa").textContent = "";
+        $("fim").hidden = true;
+        $("telaInicio").hidden = false;
+        alternarBastidores(false);
+        atualizarBastidores([], null);
+        atualizarProgresso(0);
+      });
     </script>
   </body>
 </html>

@@ -3,7 +3,7 @@ import { schema } from '../../db/schema/index.ts'
 import type { CreateSessionInput } from '../../schemas/session/create-session-schema.ts'
 import type { InterviewSession } from '../../types/session.ts'
 
-// Cria uma sessão nova e a guarda no store em memória.
+// Cria uma sessão nova e persiste o limite de turnos no PostgreSQL.
 export async function createSessionService(
   data: CreateSessionInput
 ): Promise<InterviewSession> {

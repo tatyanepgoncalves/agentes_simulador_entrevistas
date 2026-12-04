@@ -215,6 +215,22 @@ button:disabled {
   line-height: 1.5;
 }
 
+.boas-vindas label {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.boas-vindas select {
+  margin-bottom: 18px;
+  padding: 8px 12px;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  color: var(--tinta);
+  background: var(--papel);
+  font: inherit;
+}
+
 .conversa {
   width: 100%;
   display: flex;
@@ -341,8 +357,15 @@ button:disabled {
   border-radius: var(--raio);
 }
 
-.resposta .btn-principal {
-  align-self: flex-end;
+.resposta-acoes {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  gap: 8px;
+}
+
+.resposta-acoes .btn-principal {
   padding: 8px 16px;
 }
 
