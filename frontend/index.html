@@ -105,6 +105,9 @@
       </form>
 
       <div class="fim" id="fim" hidden>
+        <button type="button" id="btnBoletim" class="btn-secundario">
+          Ver boletim oculto
+        </button>
         <button type="button" id="btnNova" class="btn-principal">
           Fazer nova entrevista
         </button>
@@ -124,6 +127,26 @@
         </p>
       </div>
     </aside>
+
+    <dialog
+      class="dialog-boletim"
+      id="dialogBoletim"
+      aria-labelledby="tituloBoletim"
+    >
+      <div class="boletim-cabecalho">
+        <h2 id="tituloBoletim">Boletim Oculto</h2>
+        <div class="boletim-acoes">
+          <button type="button" id="btnBaixarBoletimPdf" class="btn-principal">
+            Baixar PDF
+          </button>
+          <button type="button" id="btnFecharBoletim" class="btn-secundario">
+            Fechar
+          </button>
+        </div>
+      </div>
+      <div class="erro" id="erroBoletim" role="alert" hidden></div>
+      <div id="conteudoBoletim"></div>
+    </dialog>
 
     <script>
       // ================= CONFIGURAÇÃO =================
@@ -221,7 +244,12 @@
       const input = $("resposta");
       const btnEnviar = $("btnEnviar");
       const btnEncerrar = $("btnEncerrar");
+      const btnBoletim = $("btnBoletim");
+      const btnBaixarBoletimPdf = $("btnBaixarBoletimPdf");
       const quantidadePerguntas = $("quantidadePerguntas");
+      const dialogBoletim = $("dialogBoletim");
+      const conteudoBoletim = $("conteudoBoletim");
+      const erroBoletim = $("erroBoletim");
 
       // ================= Interface =================
       function el(tag, classe, texto) {
@@ -368,6 +396,73 @@
         }
       }
 
+      function renderizarBoletim(boletim) {
+        conteudoBoletim.textContent = "";
+
+        const resumo = el("div", "boletim-resumo");
+        resumo.appendChild(el("p", "", `Vaga: ${boletim.role}`));
+        resumo.appendChild(
+          el("p", "", `Status: ${boletim.status === "COMPLETED" ? "Concluída" : "Em andamento"}`),
+        );
+        resumo.appendChild(
+          el("p", "", `Turnos: ${boletim.totalTurns} de ${boletim.maxTurns}`),
+        );
+        resumo.appendChild(
+          el(
+            "p",
+            "",
+            `Iniciada em: ${new Date(boletim.createdAt).toLocaleString("pt-BR")}`,
+          ),
+        );
+        if (boletim.finishedAt) {
+          resumo.appendChild(
+            el(
+              "p",
+              "",
+              `Encerrada em: ${new Date(boletim.finishedAt).toLocaleString("pt-BR")}`,
+            ),
+          );
+        }
+        conteudoBoletim.appendChild(resumo);
+
+        if (boletim.shadowReport.length === 0) {
+          conteudoBoletim.appendChild(
+            el("p", "vazio", "Nenhum turno foi registrado nesta entrevista."),
+          );
+          return;
+        }
+
+        for (const turn of boletim.shadowReport) {
+          const section = el("section", "boletim-turno");
+          section.appendChild(
+            el("h3", "", `Pergunta ${turn.turn} — ${turn.askedBy}`),
+          );
+
+          const adicionarCampo = (titulo, valor) => {
+            if (typeof valor !== "string" || !valor.trim()) return;
+            const campo = el("div", "boletim-campo");
+            campo.appendChild(el("h4", "", titulo));
+            campo.appendChild(el("p", "", valor));
+            section.appendChild(campo);
+          };
+
+          adicionarCampo("Pergunta", turn.question);
+          adicionarCampo("Resposta", turn.answer);
+
+          if (Array.isArray(turn.hiddenThought)) {
+            for (const thought of turn.hiddenThought) {
+              adicionarCampo(thought.agent, thought.comment);
+            }
+          } else {
+            adicionarCampo("Parecer dos agentes", turn.hiddenThought);
+          }
+
+          adicionarCampo("Fala de transição", turn.transitionSpeech);
+          adicionarCampo("Veredito final", turn.finalVerdict);
+          conteudoBoletim.appendChild(section);
+        }
+      }
+
       function alternarBastidores(forcar) {
         const painel = $("painelBastidores");
         const mostrar = typeof forcar === "boolean" ? forcar : painel.hidden;
@@ -413,6 +508,70 @@
             " e se o CORS permite a origem desta página.";
         }
         return e.message;
+      }
+
+      async function abrirBoletim() {
+        if (!sessionId) return;
+
+        mostrarErro("");
+        btnBoletim.disabled = true;
+        btnBoletim.textContent = "Carregando boletim…";
+
+        try {
+          const boletim = await requestApi(
+            `/sessions/${sessionId}/bulletin`,
+            "GET",
+          );
+          renderizarBoletim(boletim);
+          dialogBoletim.showModal();
+        } catch (e) {
+          mostrarErro(traduzirErro(e));
+        } finally {
+          btnBoletim.disabled = false;
+          btnBoletim.textContent = "Ver boletim oculto";
+        }
+      }
+
+      async function baixarBoletimPdf() {
+        if (!sessionId) return;
+
+        erroBoletim.textContent = "";
+        erroBoletim.hidden = true;
+        btnBaixarBoletimPdf.disabled = true;
+        btnBaixarBoletimPdf.textContent = "Gerando PDF…";
+
+        try {
+          const response = await fetch(
+            `${API_URL}/sessions/${sessionId}/bulletin/pdf`,
+          );
+          if (!response.ok) {
+            const erro = await response.json().catch(() => ({}));
+            throw new Error(
+              erro.message || "Não foi possível gerar o boletim em PDF.",
+            );
+          }
+
+          const contentType = response.headers.get("Content-Type") || "";
+          if (!contentType.toLowerCase().includes("application/pdf")) {
+            throw new Error("A API não retornou um arquivo PDF válido.");
+          }
+
+          const arquivo = await response.blob();
+          const url = URL.createObjectURL(arquivo);
+          const link = document.createElement("a");
+          link.href = url;
+          link.download = `boletim-${sessionId.slice(0, 8)}.pdf`;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (e) {
+          erroBoletim.textContent = traduzirErro(e);
+          erroBoletim.hidden = false;
+        } finally {
+          btnBaixarBoletimPdf.disabled = false;
+          btnBaixarBoletimPdf.textContent = "Baixar PDF";
+        }
       }
 
       // ================= Fluxo =================
@@ -644,6 +803,14 @@
         if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) enviar(e);
       });
       $("btnBastidores").addEventListener("click", () => alternarBastidores());
+      btnBoletim.addEventListener("click", abrirBoletim);
+      btnBaixarBoletimPdf.addEventListener("click", baixarBoletimPdf);
+      $("btnFecharBoletim").addEventListener("click", () =>
+        dialogBoletim.close(),
+      );
+      dialogBoletim.addEventListener("click", (evento) => {
+        if (evento.target === dialogBoletim) dialogBoletim.close();
+      });
       $("btnNova").addEventListener("click", () => {
         sessionId = null;
         finalizada = false;

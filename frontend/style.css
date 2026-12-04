@@ -372,7 +372,80 @@ button:disabled {
 .fim {
   display: flex;
   justify-content: center;
+  gap: 8px;
   flex-shrink: 0;
+}
+
+.dialog-boletim {
+  width: min(760px, calc(100vw - 32px));
+  max-height: 85vh;
+  overflow-y: auto;
+  border: 1px solid var(--linha);
+  border-radius: var(--raio);
+  padding: 20px;
+  color: var(--tinta);
+  background: var(--papel);
+}
+
+.dialog-boletim::backdrop {
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.boletim-cabecalho {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.boletim-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.dialog-boletim > .erro {
+  margin-bottom: 12px;
+}
+
+.boletim-cabecalho h2 {
+  font-size: 1.2rem;
+}
+
+.boletim-resumo {
+  padding: 12px;
+  border-radius: var(--raio);
+  background: var(--fundo);
+}
+
+.boletim-resumo p,
+.boletim-campo p {
+  margin: 4px 0 0;
+  line-height: 1.45;
+  white-space: pre-wrap;
+}
+
+.boletim-turno {
+  padding: 14px 0;
+  border-top: 1px solid var(--linha);
+}
+
+.boletim-turno h3 {
+  font-size: 1rem;
+}
+
+.boletim-campo {
+  margin-top: 10px;
+}
+
+.boletim-campo h4 {
+  margin: 0;
+  color: var(--azul);
+  font-size: 0.88rem;
 }
 
 .bastidores {
