@@ -1,4 +1,3 @@
-// ================= CONFIGURAÇÃO =================
 const API_URL = "http://localhost:3333";
 const N8N_WEBHOOK_URL = "http://localhost:5678/webhook/entrevista-fullstack";
 const CARGO = "Desenvolvedor(a) Full-Stack";
