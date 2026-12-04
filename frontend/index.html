@@ -151,6 +151,8 @@
     <script>
       // ================= CONFIGURAÇÃO =================
       const API_URL = "http://localhost:3333";
+      const N8N_WEBHOOK_URL =
+        "http://localhost:5678/webhook/entrevista-fullstack";
       const CARGO = "Desenvolvedor(a) Full-Stack";
 
       const VIDEOS_SILVIO = {
@@ -236,6 +238,7 @@
       let sessionId = null;
       let total = PERGUNTAS.length;
       let indice = 0;
+      let historico = [];
       let enviando = false;
       let finalizada = false;
 
@@ -243,13 +246,6 @@
       const conversa = $("conversa");
       const input = $("resposta");
       const btnEnviar = $("btnEnviar");
-      const btnEncerrar = $("btnEncerrar");
-      const btnBoletim = $("btnBoletim");
-      const btnBaixarBoletimPdf = $("btnBaixarBoletimPdf");
-      const quantidadePerguntas = $("quantidadePerguntas");
-      const dialogBoletim = $("dialogBoletim");
-      const conteudoBoletim = $("conteudoBoletim");
-      const erroBoletim = $("erroBoletim");
 
       // ================= Interface =================
       function el(tag, classe, texto) {
@@ -311,7 +307,6 @@
       function definirCampos(ativo) {
         input.disabled = !ativo;
         btnEnviar.disabled = !ativo;
-        btnEncerrar.disabled = !ativo;
       }
 
       // Reproduz um vídeo automaticamente e executa callback ao terminar (ou se falhar)
@@ -396,73 +391,6 @@
         }
       }
 
-      function renderizarBoletim(boletim) {
-        conteudoBoletim.textContent = "";
-
-        const resumo = el("div", "boletim-resumo");
-        resumo.appendChild(el("p", "", `Vaga: ${boletim.role}`));
-        resumo.appendChild(
-          el("p", "", `Status: ${boletim.status === "COMPLETED" ? "Concluída" : "Em andamento"}`),
-        );
-        resumo.appendChild(
-          el("p", "", `Turnos: ${boletim.totalTurns} de ${boletim.maxTurns}`),
-        );
-        resumo.appendChild(
-          el(
-            "p",
-            "",
-            `Iniciada em: ${new Date(boletim.createdAt).toLocaleString("pt-BR")}`,
-          ),
-        );
-        if (boletim.finishedAt) {
-          resumo.appendChild(
-            el(
-              "p",
-              "",
-              `Encerrada em: ${new Date(boletim.finishedAt).toLocaleString("pt-BR")}`,
-            ),
-          );
-        }
-        conteudoBoletim.appendChild(resumo);
-
-        if (boletim.shadowReport.length === 0) {
-          conteudoBoletim.appendChild(
-            el("p", "vazio", "Nenhum turno foi registrado nesta entrevista."),
-          );
-          return;
-        }
-
-        for (const turn of boletim.shadowReport) {
-          const section = el("section", "boletim-turno");
-          section.appendChild(
-            el("h3", "", `Pergunta ${turn.turn} — ${turn.askedBy}`),
-          );
-
-          const adicionarCampo = (titulo, valor) => {
-            if (typeof valor !== "string" || !valor.trim()) return;
-            const campo = el("div", "boletim-campo");
-            campo.appendChild(el("h4", "", titulo));
-            campo.appendChild(el("p", "", valor));
-            section.appendChild(campo);
-          };
-
-          adicionarCampo("Pergunta", turn.question);
-          adicionarCampo("Resposta", turn.answer);
-
-          if (Array.isArray(turn.hiddenThought)) {
-            for (const thought of turn.hiddenThought) {
-              adicionarCampo(thought.agent, thought.comment);
-            }
-          } else {
-            adicionarCampo("Parecer dos agentes", turn.hiddenThought);
-          }
-
-          adicionarCampo("Fala de transição", turn.transitionSpeech);
-          adicionarCampo("Veredito final", turn.finalVerdict);
-          conteudoBoletim.appendChild(section);
-        }
-      }
-
       function alternarBastidores(forcar) {
         const painel = $("painelBastidores");
         const mostrar = typeof forcar === "boolean" ? forcar : painel.hidden;
@@ -476,15 +404,11 @@
       }
 
       // ================= Comunicação =================
-      async function requestApi(caminho, metodo, corpo) {
+      async function postApi(caminho, corpo) {
         const res = await fetch(API_URL + caminho, {
-          method: metodo,
-          ...(corpo === undefined
-            ? {}
-            : {
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(corpo),
-              }),
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(corpo),
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok)
@@ -492,8 +416,22 @@
         return data;
       }
 
-      const postApi = (caminho, corpo) =>
-        requestApi(caminho, "POST", corpo);
+      async function consultarAgentes(payload) {
+        const res = await fetch(N8N_WEBHOOK_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok)
+          throw new Error(
+            "Falha na comunicação com o fluxo multiagente do n8n.",
+          );
+        const data = await res.json().catch(() => null);
+        const resultado = Array.isArray(data) ? data[0] : data;
+        if (!resultado)
+          throw new Error("O n8n respondeu em formato inesperado.");
+        return resultado;
+      }
 
       function texto(valor, padrao) {
         return typeof valor === "string" && valor.trim() && valor !== "null"
@@ -503,75 +441,9 @@
 
       function traduzirErro(e) {
         if (e instanceof TypeError) {
-          return "Não consegui conectar à API. Confira se o back-end está rodando em " +
-            API_URL +
-            " e se o CORS permite a origem desta página.";
+          return "Não consegui conectar. Confira se o back-end e o n8n estão rodando e se o CORS do webhook do n8n está liberado.";
         }
         return e.message;
-      }
-
-      async function abrirBoletim() {
-        if (!sessionId) return;
-
-        mostrarErro("");
-        btnBoletim.disabled = true;
-        btnBoletim.textContent = "Carregando boletim…";
-
-        try {
-          const boletim = await requestApi(
-            `/sessions/${sessionId}/bulletin`,
-            "GET",
-          );
-          renderizarBoletim(boletim);
-          dialogBoletim.showModal();
-        } catch (e) {
-          mostrarErro(traduzirErro(e));
-        } finally {
-          btnBoletim.disabled = false;
-          btnBoletim.textContent = "Ver boletim oculto";
-        }
-      }
-
-      async function baixarBoletimPdf() {
-        if (!sessionId) return;
-
-        erroBoletim.textContent = "";
-        erroBoletim.hidden = true;
-        btnBaixarBoletimPdf.disabled = true;
-        btnBaixarBoletimPdf.textContent = "Gerando PDF…";
-
-        try {
-          const response = await fetch(
-            `${API_URL}/sessions/${sessionId}/bulletin/pdf`,
-          );
-          if (!response.ok) {
-            const erro = await response.json().catch(() => ({}));
-            throw new Error(
-              erro.message || "Não foi possível gerar o boletim em PDF.",
-            );
-          }
-
-          const contentType = response.headers.get("Content-Type") || "";
-          if (!contentType.toLowerCase().includes("application/pdf")) {
-            throw new Error("A API não retornou um arquivo PDF válido.");
-          }
-
-          const arquivo = await response.blob();
-          const url = URL.createObjectURL(arquivo);
-          const link = document.createElement("a");
-          link.href = url;
-          link.download = `boletim-${sessionId.slice(0, 8)}.pdf`;
-          document.body.appendChild(link);
-          link.click();
-          link.remove();
-          window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-        } catch (e) {
-          erroBoletim.textContent = traduzirErro(e);
-          erroBoletim.hidden = false;
-        } finally {
-          btnBaixarBoletimPdf.disabled = false;
-          btnBaixarBoletimPdf.textContent = "Baixar PDF";
-        }
       }
 
       // ================= Fluxo =================
@@ -579,21 +451,11 @@
         new Promise((resolve) => setTimeout(resolve, ms));
 
       async function iniciar() {
-        const maxTurns = Number(quantidadePerguntas.value);
-        if (
-          !Number.isInteger(maxTurns) ||
-          maxTurns < 1 ||
-          maxTurns > PERGUNTAS.length
-        ) {
-          mostrarErro(`Escolha uma quantidade entre 1 e ${PERGUNTAS.length}.`);
-          return;
-        }
-
         mostrarErro("");
         conversa.textContent = "";
         finalizada = false;
         indice = 0;
-        total = maxTurns;
+        historico = [];
         $("telaInicio").hidden = true;
         $("fim").hidden = true;
         $("formResposta").hidden = false;
@@ -604,7 +466,7 @@
         try {
           const sessao = await postApi("/sessions", {
             role: CARGO,
-            maxTurns,
+            maxTurns: PERGUNTAS.length,
           });
           sessionId = sessao.sessionId;
           total = Math.min(sessao.maxTurns, PERGUNTAS.length);
@@ -669,6 +531,7 @@
 
         const atual = PERGUNTAS[indice];
         const proxima = PERGUNTAS[indice + 1] || null;
+        const ehUltima = indice === total - 1;
 
         input.value = "";
         conversa.textContent = "";
@@ -681,20 +544,66 @@
         conversa.appendChild(aguardando);
 
         try {
+          const agentes = await consultarAgentes({
+            sessionId,
+            pergunta_id: atual.id,
+            entrevistador: atual.entrevistador,
+            pergunta_texto: atual.texto,
+            resposta_candidato: resposta,
+            proxima_pergunta_texto: proxima ? proxima.texto : null,
+            proximo_entrevistador: proxima ? proxima.entrevistador : null,
+            is_ultima: ehUltima,
+            historico_anterior: historico,
+          });
+
+          const tecnico = texto(
+            agentes.pensamento_tecnico,
+            "Sem observações técnicas.",
+          );
+          const comportamental = texto(
+            agentes.pensamento_comportamental,
+            "Sem observações comportamentais.",
+          );
+          const thought = [
+            { agent: "Especialista técnico", comment: tecnico },
+            { agent: "Especialista comportamental", comment: comportamental },
+          ];
+          if (
+            agentes.nota_rodada !== undefined &&
+            agentes.nota_rodada !== null
+          ) {
+            thought.push({
+              agent: "Nota da rodada",
+              comment: String(agentes.nota_rodada),
+            });
+          }
+
           const resultado = await postApi(`/sessions/${sessionId}/turns`, {
             askedBy: atual.entrevistador,
             question: atual.texto,
             answer: resposta,
-            nextInterviewer: proxima ? proxima.entrevistador : null,
+            thought,
+          });
+
+          historico.push({
+            pergunta_id: atual.id,
+            entrevistador: atual.entrevistador,
+            pergunta_texto: atual.texto,
+            resposta_candidato: resposta,
+            pensamento_agentes: {
+              especialista_tecnico: tecnico,
+              especialista_comportamental: comportamental,
+              nota_rodada: agentes.nota_rodada ?? null,
+            },
           });
           indice += 1;
 
           const transicao = texto(
-            resultado.turn.transitionSpeech,
+            agentes.fala_transicao,
             "Entendido. Vamos seguir.",
           );
           const veredito = texto(
-            resultado.turn.finalVerdict,
+            agentes.veredito_final,
             "Entrevista concluída.",
           );
           atualizarBastidores(
@@ -754,77 +663,14 @@
         }
       }
 
-      async function encerrarEntrevista() {
-        if (!sessionId || finalizada || enviando) return;
-        if (!window.confirm("Deseja encerrar a entrevista agora?")) return;
-
-        mostrarErro("");
-        enviando = true;
-        definirCampos(false);
-        btnEncerrar.textContent = "Encerrando…";
-
-        try {
-          const sessao = await requestApi(
-            `/sessions/${sessionId}/finish`,
-            "PATCH",
-          );
-          finalizada = true;
-          $("formResposta").hidden = true;
-          $("fim").hidden = false;
-          atualizarProgresso(indice);
-          atualizarBastidores(sessao.turns, null);
-          exibirCardAtual({
-            autor: "Entrevista encerrada",
-            transicao: "A entrevista foi encerrada antes de responder todas as perguntas.",
-          });
-          alternarBastidores(true);
-          reproduzirVideo(
-            VIDEOS_SILVIO.encerramento,
-            "Apresentador — Encerramento",
-          );
-        } catch (e) {
-          mostrarErro(traduzirErro(e));
-          definirCampos(true);
-        } finally {
-          enviando = false;
-          btnEncerrar.textContent = "Encerrar entrevista";
-        }
-      }
-
       // ================= Eventos =================
       $("btnComecar").addEventListener("click", iniciar);
-      quantidadePerguntas.addEventListener("change", () => {
-        total = Number(quantidadePerguntas.value);
-        atualizarProgresso(0);
-      });
       $("formResposta").addEventListener("submit", enviar);
-      btnEncerrar.addEventListener("click", encerrarEntrevista);
       input.addEventListener("keydown", (e) => {
         if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) enviar(e);
       });
       $("btnBastidores").addEventListener("click", () => alternarBastidores());
-      btnBoletim.addEventListener("click", abrirBoletim);
-      btnBaixarBoletimPdf.addEventListener("click", baixarBoletimPdf);
-      $("btnFecharBoletim").addEventListener("click", () =>
-        dialogBoletim.close(),
-      );
-      dialogBoletim.addEventListener("click", (evento) => {
-        if (evento.target === dialogBoletim) dialogBoletim.close();
-      });
-      $("btnNova").addEventListener("click", () => {
-        sessionId = null;
-        finalizada = false;
-        indice = 0;
-        total = Number(quantidadePerguntas.value);
-        $("video").pause();
-        $("videoBox").hidden = true;
-        $("conversa").textContent = "";
-        $("fim").hidden = true;
-        $("telaInicio").hidden = false;
-        alternarBastidores(false);
-        atualizarBastidores([], null);
-        atualizarProgresso(0);
-      });
+      $("btnNova").addEventListener("click", iniciar);
     </script>
   </body>
 </html>
