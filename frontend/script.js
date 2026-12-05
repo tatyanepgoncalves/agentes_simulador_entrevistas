@@ -89,6 +89,7 @@ const PERGUNTAS = [
 let sessionId = null;
 let total = PERGUNTAS.length;
 let indice = 0;
+let perguntasSessao = [];
 let historico = [];
 let filaVideosTroca = [];
 let enviando = false;
@@ -100,16 +101,46 @@ const input = $("resposta");
 const btnEnviar = $("btnEnviar");
 
 // ================= Sorteio Inteligente (Shuffle Bag) =================
+function embaralhar(itens) {
+  const embaralhados = [...itens];
+  for (let i = embaralhados.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [embaralhados[i], embaralhados[j]] = [
+      embaralhados[j],
+      embaralhados[i],
+    ];
+  }
+  return embaralhados;
+}
+
+function sortearPerguntas(quantidade) {
+  const perguntasEmbaralhadas = embaralhar(PERGUNTAS);
+  if (quantidade <= 2) return perguntasEmbaralhadas.slice(0, quantidade);
+
+  const entrevistadores = [
+    ...new Set(PERGUNTAS.map((pergunta) => pergunta.entrevistador)),
+  ];
+  const perguntasGarantidas = entrevistadores
+    .map((entrevistador) =>
+      perguntasEmbaralhadas.find(
+        (pergunta) => pergunta.entrevistador === entrevistador,
+      ),
+    )
+    .filter(Boolean)
+    .slice(0, quantidade);
+  const perguntasRestantes = perguntasEmbaralhadas.filter(
+    (pergunta) => !perguntasGarantidas.includes(pergunta),
+  );
+
+  return embaralhar([
+    ...perguntasGarantidas,
+    ...perguntasRestantes.slice(0, quantidade - perguntasGarantidas.length),
+  ]);
+}
+
 function obterProximoVideoTroca() {
   if (filaVideosTroca.length === 0) {
-    filaVideosTroca = [...VIDEOS_SILVIO.trocas];
-    for (let i = filaVideosTroca.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [filaVideosTroca[i], filaVideosTroca[j]] = [
-        filaVideosTroca[j],
-        filaVideosTroca[i],
-      ];
-    }
+    filaVideosTroca = embaralhar(VIDEOS_SILVIO.trocas);
   }
   return filaVideosTroca.pop();
 }
@@ -174,6 +205,7 @@ function atualizarProgresso(respondidas) {
 function definirCampos(ativo) {
   input.disabled = !ativo;
   btnEnviar.disabled = !ativo;
+  $("btnEncerrar").disabled = !ativo;
 }
 
 // Reproduz um vídeo automaticamente e executa callback ao terminar (ou se falhar)
@@ -271,16 +303,181 @@ function alternarBastidores(forcar) {
 }
 
 // ================= Comunicação =================
-async function postApi(caminho, corpo) {
-  const res = await fetch(API_URL + caminho, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(corpo),
-  });
+async function requestApi(caminho, metodo, corpo) {
+  const options = { method: metodo };
+  if (corpo !== undefined) {
+    options.headers = { "Content-Type": "application/json" };
+    options.body = JSON.stringify(corpo);
+  }
+  const res = await fetch(API_URL + caminho, options);
   const data = await res.json().catch(() => ({}));
   if (!res.ok)
     throw new Error(data.message || "O servidor recusou a requisição.");
   return data;
+}
+
+function formatarData(valor) {
+  if (!valor) return "Não disponível";
+  const data = new Date(valor);
+  return Number.isNaN(data.getTime())
+    ? valor
+    : data.toLocaleString("pt-BR");
+}
+
+function adicionarCampoBoletim(container, titulo, valor) {
+  const campo = el("section", "boletim-campo");
+  campo.appendChild(el("h4", "", titulo));
+  campo.appendChild(
+    el(
+      "p",
+      "",
+      valor === undefined || valor === null || valor === ""
+        ? "Não informado"
+        : String(valor),
+    ),
+  );
+  container.appendChild(campo);
+}
+
+function renderizarBoletim(boletim) {
+  const conteudo = $("conteudoBoletim");
+  conteudo.textContent = "";
+
+  const resumo = el("section", "boletim-resumo");
+  resumo.appendChild(el("p", "", `Vaga / foco: ${boletim.role}`));
+  resumo.appendChild(
+    el(
+      "p",
+      "",
+      `Status: ${boletim.status === "COMPLETED" ? "Encerrada" : "Em andamento"}`,
+    ),
+  );
+  resumo.appendChild(
+    el(
+      "p",
+      "",
+      `Turnos registrados: ${boletim.totalTurns} de ${boletim.maxTurns}`,
+    ),
+  );
+  resumo.appendChild(
+    el("p", "", `Criada em: ${formatarData(boletim.createdAt)}`),
+  );
+  resumo.appendChild(
+    el(
+      "p",
+      "",
+      `Encerrada em: ${formatarData(boletim.finishedAt)}`,
+    ),
+  );
+  conteudo.appendChild(resumo);
+
+  if (boletim.shadowReport.length === 0) {
+    conteudo.appendChild(
+      el("p", "vazio", "Nenhuma interação foi registrada nesta sessão."),
+    );
+    return;
+  }
+
+  boletim.shadowReport.forEach((turno) => {
+    const artigo = el("article", "boletim-turno");
+    artigo.appendChild(
+      el("h3", "", `Turno ${turno.turn} — ${turno.askedBy}`),
+    );
+    adicionarCampoBoletim(artigo, "Pergunta", turno.question);
+    adicionarCampoBoletim(artigo, "Resposta", turno.answer);
+
+    const pensamento = Array.isArray(turno.hiddenThought)
+      ? turno.hiddenThought
+          .map((item) => `${item.agent}: ${item.comment}`)
+          .join("\n\n")
+      : turno.hiddenThought;
+    adicionarCampoBoletim(
+      artigo,
+      "Pensamento oculto dos agentes",
+      pensamento,
+    );
+
+    if (turno.transitionSpeech) {
+      adicionarCampoBoletim(
+        artigo,
+        "Fala de transição",
+        turno.transitionSpeech,
+      );
+    }
+    if (turno.finalVerdict) {
+      adicionarCampoBoletim(artigo, "Veredito final", turno.finalVerdict);
+    }
+    adicionarCampoBoletim(
+      artigo,
+      "Registrado em",
+      formatarData(turno.recordedAt),
+    );
+    conteudo.appendChild(artigo);
+  });
+}
+
+function mostrarErroBoletim(mensagem) {
+  const erro = $("erroBoletim");
+  erro.textContent = mensagem;
+  erro.hidden = !mensagem;
+}
+
+async function abrirBoletim() {
+  const dialogo = $("dialogBoletim");
+  const conteudo = $("conteudoBoletim");
+  mostrarErroBoletim("");
+  conteudo.textContent = "Carregando boletim…";
+  if (!dialogo.open) dialogo.showModal();
+
+  try {
+    const boletim = await requestApi(
+      `/sessions/${sessionId}/bulletin`,
+      "GET",
+    );
+    renderizarBoletim(boletim);
+  } catch (e) {
+    conteudo.textContent = "";
+    mostrarErroBoletim(
+      e instanceof TypeError
+        ? "Não foi possível conectar ao back-end para carregar o boletim."
+        : e.message,
+    );
+  }
+}
+
+async function baixarBoletimPdf() {
+  const botao = $("btnBaixarBoletimPdf");
+  botao.disabled = true;
+  mostrarErroBoletim("");
+
+  try {
+    const resposta = await fetch(
+      `${API_URL}/sessions/${sessionId}/bulletin/pdf`,
+    );
+    if (!resposta.ok) {
+      const erro = await resposta.json().catch(() => ({}));
+      throw new Error(
+        erro.message || `Não foi possível gerar o PDF (${resposta.status}).`,
+      );
+    }
+
+    const arquivo = URL.createObjectURL(await resposta.blob());
+    const link = document.createElement("a");
+    link.href = arquivo;
+    link.download = `boletim-${sessionId.slice(0, 8)}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(arquivo), 1000);
+  } catch (e) {
+    mostrarErroBoletim(
+      e instanceof TypeError
+        ? "Não foi possível conectar ao back-end para baixar o PDF."
+        : e.message,
+    );
+  } finally {
+    botao.disabled = false;
+  }
 }
 
 async function consultarAgentes(payload) {
@@ -328,12 +525,22 @@ async function iniciar() {
   definirCampos(false);
 
   try {
-    const sessao = await postApi("/sessions", {
+    const quantidadePerguntas = Number($("quantidadePerguntas").value);
+    if (
+      !Number.isInteger(quantidadePerguntas) ||
+      quantidadePerguntas < 1 ||
+      quantidadePerguntas > PERGUNTAS.length
+    ) {
+      throw new Error("Selecione uma quantidade válida de perguntas.");
+    }
+
+    const sessao = await requestApi("/sessions", "POST", {
       role: CARGO,
-      maxTurns: PERGUNTAS.length,
+      maxTurns: quantidadePerguntas,
     });
     sessionId = sessao.sessionId;
-    total = Math.min(sessao.maxTurns, PERGUNTAS.length);
+    total = sessao.maxTurns;
+    perguntasSessao = sortearPerguntas(total);
     atualizarProgresso(0);
 
     // Pré-carrega o primeiro quadro do vídeo do Silvio e dá um respiro de 1.2s antes do som começar
@@ -352,7 +559,7 @@ async function iniciar() {
 
     await aguardar(1200);
 
-    const p = PERGUNTAS[0];
+    const p = perguntasSessao[0];
     exibirCardAtual({
       autor: "Apresentador (Silvio)",
       transicao:
@@ -393,8 +600,8 @@ async function enviar(evento) {
   definirCampos(false);
   btnEnviar.textContent = "Enviando…";
 
-  const atual = PERGUNTAS[indice];
-  const proxima = PERGUNTAS[indice + 1] || null;
+  const atual = perguntasSessao[indice];
+  const proxima = perguntasSessao[indice + 1] || null;
   const ehUltima = indice === total - 1;
 
   input.value = "";
@@ -439,12 +646,16 @@ async function enviar(evento) {
       });
     }
 
-    const resultado = await postApi(`/sessions/${sessionId}/turns`, {
-      askedBy: atual.entrevistador,
-      question: atual.texto,
-      answer: resposta,
-      thought,
-    });
+    const resultado = await requestApi(
+      `/sessions/${sessionId}/turns`,
+      "POST",
+      {
+        askedBy: atual.entrevistador,
+        question: atual.texto,
+        answer: resposta,
+        thought,
+      },
+    );
 
     historico.push({
       pergunta_id: atual.id,
@@ -518,11 +729,48 @@ async function enviar(evento) {
   }
 }
 
+async function encerrar() {
+  if (!sessionId || enviando || finalizada) return;
+
+  mostrarErro("");
+  enviando = true;
+  definirCampos(false);
+
+  try {
+    await requestApi(`/sessions/${sessionId}/finish`, "PATCH");
+    finalizada = true;
+    atualizarProgresso(indice);
+    $("textoProgresso").textContent = "Entrevista encerrada";
+    $("formResposta").hidden = true;
+    $("fim").hidden = false;
+    exibirCardAtual({
+      autor: "Entrevista encerrada",
+      transicao: "A entrevista foi encerrada antes de todas as perguntas.",
+    });
+    alternarBastidores(true);
+    reproduzirVideo(
+      VIDEOS_SILVIO.encerramento,
+      "Apresentador — Encerramento",
+    );
+  } catch (e) {
+    mostrarErro(traduzirErro(e));
+    definirCampos(true);
+  } finally {
+    enviando = false;
+  }
+}
+
 // ================= Eventos =================
 $("btnComecar").addEventListener("click", iniciar);
 $("formResposta").addEventListener("submit", enviar);
+$("btnEncerrar").addEventListener("click", encerrar);
 input.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) enviar(e);
 });
 $("btnBastidores").addEventListener("click", () => alternarBastidores());
 $("btnNova").addEventListener("click", iniciar);
+$("btnBoletim").addEventListener("click", abrirBoletim);
+$("btnFecharBoletim").addEventListener("click", () => {
+  $("dialogBoletim").close();
+});
+$("btnBaixarBoletimPdf").addEventListener("click", baixarBoletimPdf);

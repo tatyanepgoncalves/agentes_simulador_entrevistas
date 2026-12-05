@@ -16,7 +16,7 @@ import { finishSessionRoute } from './routes/session/finish-session-route.ts'
 import { getSessionRoute } from './routes/session/get-session-route.ts'
 
 export const app = fastify({
-  logger: true,
+  logger: false,
 }).withTypeProvider<ZodTypeProvider>()
 
 app.setSerializerCompiler(serializerCompiler)
