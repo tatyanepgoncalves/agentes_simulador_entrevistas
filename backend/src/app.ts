@@ -29,6 +29,7 @@ app.register(fastifyCors, {
 
 app.setErrorHandler((error, _request, reply) => {
   if (error instanceof DomainError) {
+    console.error('❌ ERRO CAPTURADO:', error)
     return reply.status(404).send({ message: error.message })
   }
 

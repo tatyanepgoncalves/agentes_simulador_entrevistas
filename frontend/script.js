@@ -5,9 +5,9 @@ const CARGO = "Desenvolvedor(a) Full-Stack";
 const VIDEOS_SILVIO = {
   abertura: "videos/Silvio Fala 1 - Abertura.mp4",
   trocas: [
-    "videos/Silvio Fala 2 - Troca 1.mp4",
-    "videos/Silvio Fala 2 - Troca 2.mp4",
-    "videos/Silvio Fala 2 - Troca 3.mp4",
+    "videos/Silvio Fala 2 - Troca de Agente.mp4",
+    "videos/Silvio Fala 2.1 - Proxima Pergunta.mp4",
+    "videos/Silvio Fala 2.2 - Proxima Questao.mp4",
   ],
   encerramento: "videos/Silvio Fala 3 - Encerramento.mp4",
 };
@@ -128,6 +128,7 @@ function sortearPerguntas(quantidade) {
     )
     .filter(Boolean)
     .slice(0, quantidade);
+
   const perguntasRestantes = perguntasEmbaralhadas.filter(
     (pergunta) => !perguntasGarantidas.includes(pergunta),
   );
@@ -154,7 +155,7 @@ function el(tag, classe, texto) {
 }
 
 // Substitui o conteúdo da conversa (remove a pergunta anterior e exibe apenas a atual)
-function exibirCardAtual({ autor, transicao, pergunta, parecer }) {
+function exibirCardAtual({ autor, transicao, pergunta, numeroPergunta, parecer }) {
   conversa.textContent = "";
   let tipoClasse = "silvio";
   if (autor.includes("Professor A")) tipoClasse = "prof-a";
@@ -169,8 +170,9 @@ function exibirCardAtual({ autor, transicao, pergunta, parecer }) {
 
   if (pergunta) {
     const p = el("p", "pergunta");
+    const ordem = numeroPergunta ?? indice + 1;
     p.appendChild(
-      el("span", "contagem", `Pergunta ${pergunta.id} de ${total}`),
+      el("span", "contagem", `Pergunta ${ordem} de ${total}`),
     );
     p.appendChild(document.createTextNode(pergunta.texto));
     art.appendChild(p);
@@ -188,6 +190,7 @@ function exibirCardAtual({ autor, transicao, pergunta, parecer }) {
 
 function mostrarErro(msg) {
   const e = $("erro");
+  if (!e) return;
   e.textContent = msg || "";
   e.hidden = !msg;
 }
@@ -205,7 +208,8 @@ function atualizarProgresso(respondidas) {
 function definirCampos(ativo) {
   input.disabled = !ativo;
   btnEnviar.disabled = !ativo;
-  $("btnEncerrar").disabled = !ativo;
+  const btnEncerrar = $("btnEncerrar");
+  if (btnEncerrar) btnEncerrar.disabled = !ativo;
 }
 
 // Reproduz um vídeo automaticamente e executa callback ao terminar (ou se falhar)
@@ -233,7 +237,6 @@ function reproduzirVideo(caminho, legenda, aoTerminar) {
 
   video.onended = finalizar;
   video.onerror = () => {
-    // Se algum vídeo da lista ainda não foi gravado, segue o fluxo sem travar
     if (!aoTerminar) box.hidden = true;
     finalizar();
   };
@@ -243,7 +246,6 @@ function reproduzirVideo(caminho, legenda, aoTerminar) {
   const promessaPlay = video.play();
   if (promessaPlay !== undefined) {
     promessaPlay.catch(() => {
-      // Caso o navegador bloqueie autoplay por algum motivo, libera o campo
       if (!aoTerminar) {
         definirCampos(true);
       }
@@ -371,7 +373,7 @@ function renderizarBoletim(boletim) {
   );
   conteudo.appendChild(resumo);
 
-  if (boletim.shadowReport.length === 0) {
+  if (!boletim.shadowReport || boletim.shadowReport.length === 0) {
     conteudo.appendChild(
       el("p", "vazio", "Nenhuma interação foi registrada nesta sessão."),
     );
@@ -418,6 +420,7 @@ function renderizarBoletim(boletim) {
 
 function mostrarErroBoletim(mensagem) {
   const erro = $("erroBoletim");
+  if (!erro) return;
   erro.textContent = mensagem;
   erro.hidden = !mensagem;
 }
@@ -425,6 +428,8 @@ function mostrarErroBoletim(mensagem) {
 async function abrirBoletim() {
   const dialogo = $("dialogBoletim");
   const conteudo = $("conteudoBoletim");
+  if (!dialogo || !conteudo) return;
+
   mostrarErroBoletim("");
   conteudo.textContent = "Carregando boletim…";
   if (!dialogo.open) dialogo.showModal();
@@ -447,7 +452,7 @@ async function abrirBoletim() {
 
 async function baixarBoletimPdf() {
   const botao = $("btnBaixarBoletimPdf");
-  botao.disabled = true;
+  if (botao) botao.disabled = true;
   mostrarErroBoletim("");
 
   try {
@@ -476,7 +481,7 @@ async function baixarBoletimPdf() {
         : e.message,
     );
   } finally {
-    botao.disabled = false;
+    if (botao) botao.disabled = false;
   }
 }
 
@@ -525,7 +530,11 @@ async function iniciar() {
   definirCampos(false);
 
   try {
-    const quantidadePerguntas = Number($("quantidadePerguntas").value);
+    const campoQtd = $("quantidadePerguntas");
+    const quantidadePerguntas = campoQtd
+      ? Number(campoQtd.value)
+      : PERGUNTAS.length;
+
     if (
       !Number.isInteger(quantidadePerguntas) ||
       quantidadePerguntas < 1 ||
@@ -539,7 +548,7 @@ async function iniciar() {
       maxTurns: quantidadePerguntas,
     });
     sessionId = sessao.sessionId;
-    total = sessao.maxTurns;
+    total = Math.min(sessao.maxTurns, PERGUNTAS.length);
     perguntasSessao = sortearPerguntas(total);
     atualizarProgresso(0);
 
@@ -575,7 +584,11 @@ async function iniciar() {
           `Passando a palavra para ${p.entrevistador}...`;
         await aguardar(1000);
 
-        exibirCardAtual({ autor: p.entrevistador, pergunta: p });
+        exibirCardAtual({
+          autor: p.entrevistador,
+          pergunta: p,
+          numeroPergunta: 1,
+        });
         reproduzirVideo(p.video, p.entrevistador, () => {
           definirCampos(true);
           input.focus();
@@ -711,6 +724,7 @@ async function enviar(evento) {
             autor: proxima.entrevistador,
             transicao,
             pergunta: proxima,
+            numeroPergunta: indice + 1,
           });
           reproduzirVideo(proxima.video, proxima.entrevistador);
           definirCampos(true);
@@ -720,7 +734,11 @@ async function enviar(evento) {
     }
   } catch (e) {
     input.value = resposta;
-    exibirCardAtual({ autor: atual.entrevistador, pergunta: atual });
+    exibirCardAtual({
+      autor: atual.entrevistador,
+      pergunta: atual,
+      numeroPergunta: indice + 1,
+    });
     mostrarErro(traduzirErro(e));
     definirCampos(true);
   } finally {
@@ -761,16 +779,16 @@ async function encerrar() {
 }
 
 // ================= Eventos =================
-$("btnComecar").addEventListener("click", iniciar);
-$("formResposta").addEventListener("submit", enviar);
-$("btnEncerrar").addEventListener("click", encerrar);
-input.addEventListener("keydown", (e) => {
+$("btnComecar")?.addEventListener("click", iniciar);
+$("formResposta")?.addEventListener("submit", enviar);
+$("btnEncerrar")?.addEventListener("click", encerrar);
+input?.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) enviar(e);
 });
-$("btnBastidores").addEventListener("click", () => alternarBastidores());
-$("btnNova").addEventListener("click", iniciar);
-$("btnBoletim").addEventListener("click", abrirBoletim);
-$("btnFecharBoletim").addEventListener("click", () => {
-  $("dialogBoletim").close();
+$("btnBastidores")?.addEventListener("click", () => alternarBastidores());
+$("btnNova")?.addEventListener("click", iniciar);
+$("btnBoletim")?.addEventListener("click", abrirBoletim);
+$("btnFecharBoletim")?.addEventListener("click", () => {
+  $("dialogBoletim")?.close();
 });
-$("btnBaixarBoletimPdf").addEventListener("click", baixarBoletimPdf);
+$("btnBaixarBoletimPdf")?.addEventListener("click", baixarBoletimPdf);
